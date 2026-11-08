@@ -97,9 +97,117 @@ function hubBackBtnHtml() {
 window.hubBackBtnHtml = hubBackBtnHtml;
 
 // -----------------------------------------------------------------------------
+// LANZADOR A PANTALLA COMPLETA: CHIMPI & PINCHI PARTY 3D
+// -----------------------------------------------------------------------------
+function openParty3DLauncher(opts) {
+  closeGameModal(true);
+  playRetroTone(523.25, 'triangle', 0.12);
+  setTimeout(function () { playRetroTone(659.25, 'triangle', 0.12); }, 100);
+  setTimeout(function () { playRetroTone(783.99, 'triangle', 0.22); }, 200);
+
+  var existing = document.getElementById('party3dFullscreenOverlay');
+  if (existing && existing.parentNode) {
+    existing.parentNode.removeChild(existing);
+  }
+
+  var isOnlineMatch = opts && typeof opts === 'object' && opts.online === true;
+  var turns = (opts && typeof opts === 'object' && opts.turns) ? opts.turns : 5;
+  var starTile = (opts && typeof opts === 'object' && opts.starTile) ? opts.starTile : 8;
+  var myRole = window._isChimpiMode ? 'chimpi' : 'pinchi';
+
+  if (isOnlineMatch) {
+    window._activeLiveGame = 'Chimpi & Pinchi Party 3D';
+  }
+
+  var overlay = document.createElement('div');
+  overlay.id = 'party3dFullscreenOverlay';
+  overlay.style.cssText =
+    'position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:999999;background:#0a1931;border:none;margin:0;padding:0;overflow:hidden;';
+
+  var query = '?rol=' + encodeURIComponent(myRole);
+  if (isOnlineMatch) {
+    query += '&online=1&turns=' + encodeURIComponent(turns) + '&star=' + encodeURIComponent(starTile);
+  }
+
+  var iframe = document.createElement('iframe');
+  iframe.id = 'party3dIframe';
+  iframe.src = './party/index.html' + query;
+  iframe.setAttribute('allow', 'fullscreen; autoplay');
+  iframe.style.cssText = 'width:100%;height:100%;border:none;display:block;';
+  overlay.appendChild(iframe);
+  document.body.appendChild(overlay);
+
+  try {
+    if (overlay.requestFullscreen) {
+      overlay.requestFullscreen().catch(function () {});
+    } else if (overlay.webkitRequestFullscreen) {
+      overlay.webkitRequestFullscreen();
+    }
+  } catch (e) {}
+}
+window.openParty3DLauncher = openParty3DLauncher;
+
+function closeParty3DLauncher(isRemoteClose) {
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  } catch (e) {}
+
+  if (!isRemoteClose && window._activeLiveGame === 'Chimpi & Pinchi Party 3D') {
+    window._activeLiveGame = null;
+    if (typeof window.sendLiveGameAbandon === 'function') {
+      window.sendLiveGameAbandon('Chimpi & Pinchi Party 3D');
+    }
+  } else if (isRemoteClose) {
+    window._activeLiveGame = null;
+  }
+
+  var overlay = document.getElementById('party3dFullscreenOverlay');
+  if (overlay && overlay.parentNode) {
+    overlay.parentNode.removeChild(overlay);
+  }
+  if (!isRemoteClose) {
+    openGamesHub();
+  }
+}
+window.closeParty3DLauncher = closeParty3DLauncher;
+
+window._handleRemotePartyNet = function (data) {
+  var iframe = document.getElementById('party3dIframe');
+  if (iframe && iframe.contentWindow) {
+    iframe.contentWindow.postMessage(data, '*');
+  }
+};
+
+window.addEventListener('message', function (e) {
+  if (!e || !e.data) return;
+  if (e.data.type === 'CLOSE_PARTY_3D') {
+    closeParty3DLauncher(false);
+  } else if (e.data.type === 'PARTY_NET_SEND') {
+    var conn = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open)
+      ? window.liveChimpi.conn
+      : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
+    if (conn && e.data.packet) {
+      try {
+        conn.send(e.data.packet);
+      } catch (err) {}
+    }
+  }
+});
+
+// -----------------------------------------------------------------------------
 // CATÁLOGO DE MINIJUEGOS MSN
 // -----------------------------------------------------------------------------
 var MSN_GAMES_CATALOG = [
+  {
+    id: 'party3d',
+    title: '👑 Chimpi & Pinchi Party 3D',
+    desc: '¡JUEGO COMPLETO EN 3D! Tablero de islas, dados mágicos, Super Estrellas ⭐ y minijuegos 3D a pantalla completa',
+    icon: '🎲',
+    fn: 'openParty3DLauncher',
+    featured3D: true
+  },
   {
     id: 'penguin',
     title: 'Guerra de Pingüinos',
@@ -282,6 +390,16 @@ var MSN_GAMES_CATALOG = [
   }
 ];
 
+function isPartyDevUnlocked() {
+  try {
+    var urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('dev') === '1' || urlParams.get('party') === '1') return true;
+    if (window.sessionStorage && window.sessionStorage.getItem('party3d_dev_unlocked') === '1') return true;
+  } catch (e) {}
+  return false;
+}
+window.isPartyDevUnlocked = isPartyDevUnlocked;
+
 // -----------------------------------------------------------------------------
 // SALÓN DE JUEGOS MSN (HUB CENTRAL)
 // -----------------------------------------------------------------------------
@@ -294,11 +412,38 @@ function openGamesHub() {
 
   if (title) title.textContent = '🎮 MSN Games - Salón de Juegos Retro';
 
-  var liveGameIds = ['tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle'];
+  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle'];
 
   var visibleCatalog = MSN_GAMES_CATALOG.filter(function(g) { return !g.hidden; });
 
+  var unlocked3D = isPartyDevUnlocked();
+
   var cardsHtml = visibleCatalog.map(function(g) {
+    if (g.featured3D) {
+      if (!unlocked3D) {
+        // Modo discreto "En obras" para producción: oculta el título real y solo se desbloquea con 10 toques
+        return (
+          '<div class="game-hub-card" data-game-id="' + g.id + '" style="grid-column: 1 / -1; background: linear-gradient(135deg, #1e2430 0%, #161a22 100%); border: 1px dashed #4b5563; opacity: 0.85; padding: 11px 14px; position: relative; cursor: pointer;">' +
+            '<span style="position:absolute;top:6px;right:8px;background:#374151;color:#9ca3af;font-size:9px;font-weight:900;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;">🔒 Próximamente</span>' +
+            '<div class="game-hub-icon" style="font-size:26px;opacity:0.7;">🔒</div>' +
+            '<div class="game-hub-info">' +
+              '<b style="color:#d1d5db;font-size:13px;">Nueva Sorpresa de Cumpleaños</b>' +
+              '<span style="color:#9ca3af;font-size:11px;display:block;margin-top:2px;">Zona en preparación para el gran día... 🚧</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="game-hub-card" data-game-id="' + g.id + '" style="grid-column: 1 / -1; background: linear-gradient(135deg, #0b1d3a 0%, #2a1252 60%, #4a0e4e 100%); border: 2px solid #ffd700; box-shadow: 0 4px 14px rgba(255, 215, 0, 0.35); padding: 12px 14px; position: relative;">' +
+          '<span style="position:absolute;top:6px;right:8px;background:linear-gradient(90deg,#ffd700,#ff8800);color:#220b00;font-size:9px;font-weight:900;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;">⭐ MODO DEV • ONLINE 3D</span>' +
+          '<div class="game-hub-icon" style="font-size:34px;filter:drop-shadow(0 2px 6px rgba(255,215,0,0.6));">🐧🎲🐷</div>' +
+          '<div class="game-hub-info">' +
+            '<b style="color:#ffe600;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,0.8);">' + g.title + '</b>' +
+            '<span style="color:#e0f2fe;font-size:11px;display:block;margin-top:2px;">' + g.desc + '</span>' +
+          '</div>' +
+        '</div>'
+      );
+    }
     var isLiveSupported = liveGameIds.indexOf(g.id) !== -1;
     var liveBadge = isLiveSupported ? '<span class="game-hub-badge-live">🟢 En línea</span>' : '';
     return (
@@ -326,6 +471,26 @@ function openGamesHub() {
       var card = content.querySelector('[data-game-id="' + g.id + '"]');
       if (card) {
         card.addEventListener('click', function() {
+          // Candado secreto de 10 toques para Chimpi & Pinchi Party 3D
+          if (g.id === 'party3d' && !isPartyDevUnlocked()) {
+            window._partyClickCount = (window._partyClickCount || 0) + 1;
+            if (window._partyClickCount >= 10) {
+              try { window.sessionStorage.setItem('party3d_dev_unlocked', '1'); } catch (e) {}
+              playRetroTone(587.33, 'triangle', 0.12);
+              setTimeout(function() { playRetroTone(880, 'triangle', 0.28); }, 120);
+              openGamesHub(); // Re-renderizar ya desbloqueado
+              var activeP2P = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) ? window.liveChimpi.conn : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
+              if (activeP2P && liveGameIds.indexOf(g.id) !== -1) {
+                showLiveGameChoice(g);
+              } else {
+                openParty3DLauncher();
+              }
+            } else {
+              playRetroTone(150, 'sine', 0.05); // Sonido metálico discreto de candado cerrado
+            }
+            return;
+          }
+
           playRetroTone(440, 'triangle', 0.08);
 
           // Si el juego soporta modo Live y estamos en conexión P2P activa
@@ -362,6 +527,17 @@ function selectPzLiveSize(size, btn) {
 }
 window.selectPzLiveSize = selectPzLiveSize;
 
+function selectPartyLiveTurns(turns, btn) {
+  window.selectedPartyLiveTurns = turns;
+  var container = document.getElementById('partyLiveTurnsSelector');
+  if (container) {
+    var btns = container.querySelectorAll('.pz-mode-btn');
+    btns.forEach(function(b) { b.classList.remove('active'); });
+  }
+  if (btn) btn.classList.add('active');
+}
+window.selectPartyLiveTurns = selectPartyLiveTurns;
+
 function showLiveGameChoice(g) {
   var content = window.gameContent || document.getElementById('gameContent');
   var title = window.gameTitle || document.getElementById('gameTitle');
@@ -371,6 +547,7 @@ function showLiveGameChoice(g) {
   var opponent = isChimpi ? 'Pinchi 🐧' : 'Chimpi 🐷';
 
   window.selectedPzLiveGridSize = window.selectedPzLiveGridSize || 3;
+  window.selectedPartyLiveTurns = window.selectedPartyLiveTurns || 5;
 
   var extraSelectorHtml = '';
   if (g.id === 'puzzle') {
@@ -383,6 +560,16 @@ function showLiveGameChoice(g) {
           '<button type="button" class="pz-mode-btn ' + (window.selectedPzLiveGridSize === 5 ? 'active' : '') + '" onclick="selectPzLiveSize(5, this)">5 × 5 (Reto)</button>' +
         '</div>' +
       '</div>';
+  } else if (g.id === 'party3d') {
+    extraSelectorHtml =
+      '<div style="margin:4px auto 14px;text-align:center;">' +
+        '<div style="font-size:11px;font-weight:bold;color:#444;margin-bottom:6px;">Duración de la Fiesta 3D:</div>' +
+        '<div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;" id="partyLiveTurnsSelector">' +
+          '<button type="button" class="pz-mode-btn ' + (window.selectedPartyLiveTurns === 5 ? 'active' : '') + '" onclick="selectPartyLiveTurns(5, this)">⚡ 5 Turnos</button>' +
+          '<button type="button" class="pz-mode-btn ' + (window.selectedPartyLiveTurns === 10 ? 'active' : '') + '" onclick="selectPartyLiveTurns(10, this)">🎲 10 Turnos</button>' +
+          '<button type="button" class="pz-mode-btn ' + (window.selectedPartyLiveTurns === 15 ? 'active' : '') + '" onclick="selectPartyLiveTurns(15, this)">👑 15 Turnos</button>' +
+        '</div>' +
+      '</div>';
   }
 
   if (content) {
@@ -390,16 +577,16 @@ function showLiveGameChoice(g) {
       '<div style="text-align:center;padding:16px 8px;">' +
         '<div style="font-size:42px;margin-bottom:8px;">' + g.icon + '</div>' +
         '<div style="font-weight:bold;font-size:16px;color:#004a9f;margin-bottom:6px;">' + g.title + '</div>' +
-        '<div style="font-size:13px;color:#444;margin-bottom:' + (g.id === 'puzzle' ? '8px' : '18px') + ';max-width:300px;margin-left:auto;margin-right:auto;">' +
+        '<div style="font-size:13px;color:#444;margin-bottom:' + ((g.id === 'puzzle' || g.id === 'party3d') ? '8px' : '18px') + ';max-width:300px;margin-left:auto;margin-right:auto;">' +
           '🟢 ¡Estás conectado en directo con <b>' + opponent + '</b>! ¿Cómo quieres jugar?' +
         '</div>' +
         extraSelectorHtml +
         '<div style="display:flex;flex-direction:column;gap:10px;max-width:270px;margin:0 auto;">' +
-          '<button class="msn-game-launch-btn" style="background:#28a745;padding:10px 14px;font-size:13px;font-weight:bold;" onclick="closeGameModal(); if(typeof window.sendLiveGameInvite === \'function\') window.sendLiveGameInvite(\'' + g.id + '\', { gridSize: window.selectedPzLiveGridSize || 3 });">' +
-            '📨 Enviar Invitación a ' + opponent +
+          '<button class="msn-game-launch-btn" style="background:#28a745;padding:10px 14px;font-size:13px;font-weight:bold;" onclick="closeGameModal(); if(typeof window.sendLiveGameInvite === \'function\') window.sendLiveGameInvite(\'' + g.id + '\', { gridSize: window.selectedPzLiveGridSize || 3, partyTurns: window.selectedPartyLiveTurns || 5 });">' +
+            '📨 Enviar Invitación Online a ' + opponent +
           '</button>' +
           '<button class="msn-game-launch-btn" style="background:#6c757d;padding:8px 12px;font-size:12px;" onclick="window[\'' + g.fn + '\'](true);">' +
-            '👤 Jugar en Solitario' +
+            '👤 Jugar en Solitario / Local' +
           '</button>' +
         '</div>' +
         '<div style="margin-top:16px;">' +

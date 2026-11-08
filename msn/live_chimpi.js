@@ -853,6 +853,10 @@
           if (typeof window._handleRemoteWormsRestart === 'function') window._handleRemoteWormsRestart();
           break;
 
+        case 'PARTY_NET':
+          if (typeof window._handleRemotePartyNet === 'function') window._handleRemotePartyNet(data);
+          break;
+
         case 'open_game':
           if (data.game === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
           else if (data.game === 'memory' && typeof openMemoryGame === 'function') openMemoryGame(data.deckItemIds, data.startingTurn, true);
@@ -1026,7 +1030,8 @@
   // ---------------------------------------------------------------------------
   window.sendLiveGameInvite = function (gameId, extraOptions) {
     if (!activeConn || !activeConn.open) {
-      if (gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
+      if (gameId === 'party3d' && typeof openParty3DLauncher === 'function') openParty3DLauncher(true);
+      else if (gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
       else if (gameId === 'memory' && typeof openMemoryGame === 'function') openMemoryGame();
       else if (gameId === 'battleship' && typeof openBattleshipGame === 'function') openBattleshipGame();
       else if (gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame();
@@ -1034,8 +1039,10 @@
     }
 
     const chosenGridSize = (extraOptions && extraOptions.gridSize) ? extraOptions.gridSize : 3;
+    const chosenPartyTurns = (extraOptions && extraOptions.partyTurns) ? extraOptions.partyTurns : 5;
 
     const gameMap = {
+      party3d: { title: `Chimpi & Pinchi Party 3D (${chosenPartyTurns} Turnos)`, icon: '👑🎲' },
       tictactoe: { title: 'Tres en Raya MSN', icon: '❌⭕' },
       memory: { title: 'Reto de Memoria', icon: '🧠' },
       battleship: { title: 'Hundir la Flota', icon: '🚢' },
@@ -1068,6 +1075,18 @@
     }
     window._lastPuzzleConfig = puzzleRaceConfig;
 
+    let partyConfig = null;
+    if (gameId === 'party3d') {
+      const validStarTiles = [5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
+      const randomStar = validStarTiles[Math.floor(Math.random() * validStarTiles.length)];
+      partyConfig = {
+        online: true,
+        turns: chosenPartyTurns,
+        starTile: randomStar
+      };
+    }
+    window._lastPartyConfig = partyConfig;
+
     // 1. Enviar paquete WebRTC a la otra persona con la baraja o configuración idéntica
     try {
       activeConn.send({
@@ -1079,7 +1098,8 @@
         from: myName,
         fromSymbol: mySymbol,
         deckItemIds: deckItemIds,
-        puzzleRaceConfig: puzzleRaceConfig
+        puzzleRaceConfig: puzzleRaceConfig,
+        partyConfig: partyConfig
       });
     } catch (e) {
       console.warn('Error enviando invitación WebRTC:', e);
@@ -1111,6 +1131,9 @@
     }
     if (data.gameId === 'puzzle' && data.puzzleRaceConfig) {
       window._incomingPuzzleConfig = data.puzzleRaceConfig;
+    }
+    if (data.gameId === 'party3d' && data.partyConfig) {
+      window._incomingPartyConfig = data.partyConfig;
     }
 
     // Sonido clásico de notificación de MSN
@@ -1165,6 +1188,7 @@
           accepted: accepted,
           deckItemIds: window._incomingInviteDeck || null,
           puzzleRaceConfig: window._incomingPuzzleConfig || null,
+          partyConfig: window._incomingPartyConfig || null,
           from: myName
         });
       } catch (e) {}
@@ -1173,7 +1197,8 @@
     if (accepted) {
       if (typeof playRetroTone === 'function') playRetroTone(550, 'triangle', 0.15);
       setTimeout(() => {
-        if (gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
+        if (gameId === 'party3d' && typeof openParty3DLauncher === 'function') openParty3DLauncher(window._incomingPartyConfig || { online: true, turns: 5, starTile: 8 });
+        else if (gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
         else if (gameId === 'memory' && typeof openMemoryGame === 'function') openMemoryGame(window._incomingInviteDeck, '🐧', true);
         else if (gameId === 'battleship' && typeof openBattleshipGame === 'function') openBattleshipGame();
         else if (gameId === 'connect4' && typeof openConnect4Game === 'function') openConnect4Game();
@@ -1204,7 +1229,8 @@
       if (navigator.vibrate) try { navigator.vibrate([80, 50, 80]); } catch (e) {}
 
       setTimeout(() => {
-        if (data.gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
+        if (data.gameId === 'party3d' && typeof openParty3DLauncher === 'function') openParty3DLauncher(data.partyConfig || window._lastPartyConfig || { online: true, turns: 5, starTile: 8 });
+        else if (data.gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
         else if (data.gameId === 'memory' && typeof openMemoryGame === 'function') openMemoryGame(data.deckItemIds || window._lastInviteDeck, '🐧', false);
         else if (data.gameId === 'battleship' && typeof openBattleshipGame === 'function') openBattleshipGame();
         else if (data.gameId === 'connect4' && typeof openConnect4Game === 'function') openConnect4Game();
@@ -1262,6 +1288,9 @@
 
   // Procesar abandono del rival
   function handleIncomingGameAbandon(data) {
+    if (typeof closeParty3DLauncher === 'function' && document.getElementById('party3dFullscreenOverlay')) {
+      closeParty3DLauncher(true);
+    }
     if (typeof closeGameModal === 'function') {
       closeGameModal(true); // Cerrar juego sin reenviar abandono
     }

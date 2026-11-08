@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0a1931" />
+  <title>👑 Chimpi & Pinchi Party 3D - ¡Gran Fiesta de Cumpleaños!</title>
+  <link rel="stylesheet" href="./css/party.css" />
+</head>
+<body>
+
+  <!-- Contenedor WebGL Three.js 3D a Pantalla Completa -->
+  <div id="canvas-container"></div>
+
+  <!-- HUD Superior: Marcadores de Pinchi 🐧 y Chimpi 🐷 -->
+  <div class="party-hud-top">
+    <!-- Tarjeta Pinchi 🐧 -->
+    <div class="player-hud-card pinchi active-turn" id="hudCardPinchi">
+      <div class="player-avatar-badge">🐧</div>
+      <div class="player-hud-details">
+        <div class="player-hud-name">Pinchi</div>
+        <div class="player-hud-stats">
+          <span class="stat-pill stars">⭐ <span id="pinchiStars">0</span></span>
+          <span class="stat-pill coins">💰 <span id="pinchiCoins">10</span></span>
+        </div>
+        <div class="player-item-slot" id="pinchiItemSlot">Sin objeto</div>
+      </div>
+    </div>
+
+    <!-- Centro: Contador de Turno y Botones de Cámara / Audio / Salida -->
+    <div class="hud-center-cluster">
+      <div class="turn-badge" id="turnBadgeText">TURNO 1 / 5</div>
+      <div class="hud-top-buttons">
+        <button class="hud-icon-btn" id="cameraToggleBtn" title="Cambiar vista de cámara">🗺️ Mapa</button>
+        <button class="hud-icon-btn" id="audioToggleBtn" title="Sonido ON/OFF">🔊</button>
+        <button class="hud-icon-btn exit-btn" id="exitToMsnBtn" title="Volver al MSN Messenger">🔙 MSN</button>
+      </div>
+    </div>
+
+    <!-- Tarjeta Chimpi 🐷 -->
+    <div class="player-hud-card chimpi" id="hudCardChimpi">
+      <div class="player-avatar-badge">🐷</div>
+      <div class="player-hud-details">
+        <div class="player-hud-name">Chimpi</div>
+        <div class="player-hud-stats">
+          <span class="stat-pill stars">⭐ <span id="chimpiStars">0</span></span>
+          <span class="stat-pill coins">💰 <span id="chimpiCoins">10</span></span>
+        </div>
+        <div class="player-item-slot" id="chimpiItemSlot">Sin objeto</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contador gigante flotante al avanzar casillas -->
+  <div class="steps-counter-floating" id="stepsCounterFloating">6</div>
+
+  <!-- Banner Central Estilo Mario Party -->
+  <div class="party-banner-overlay" id="partyBanner">
+    <div class="party-banner-icon" id="bannerIcon">🎲</div>
+    <div class="party-banner-title" id="bannerTitle">¡COMIENZA LA FIESTA!</div>
+    <div class="party-banner-sub" id="bannerSub">Pinchi 🐧 vs Chimpi 🐷</div>
+  </div>
+
+  <!-- Controles Inferiores del Tablero (Usar Objeto + Tirar Dado 3D) -->
+  <div class="party-hud-bottom" id="hudBottomBar" style="display: none;">
+    <div class="board-helper-text" id="boardHelperText">
+      ⭐ La Super Estrella te espera por 20 💰
+    </div>
+    <div class="item-use-bar" id="itemUseBar"></div>
+    <button class="roll-dice-btn" id="rollDiceBtn">
+      🎲 ¡TIRAR DADO!
+    </button>
+  </div>
+
+  <!-- HUD y Controles Táctiles de Minijuegos 3D -->
+  <div class="minigame-hud" id="minigameHud">
+    <div class="mg-timer-box" id="mgTimerText">⏱️ 20s</div>
+    <div class="mg-score-box" id="mgScoreText">🐧 0 vs 0 🐷</div>
+  </div>
+
+  <div class="minigame-controls-overlay" id="minigameControlsOverlay">
+    <div class="dpad-cluster">
+      <button class="dpad-btn dpad-up" id="dpadUp">▲</button>
+      <button class="dpad-btn dpad-down" id="dpadDown">▼</button>
+      <button class="dpad-btn dpad-left" id="dpadLeft">◀</button>
+      <button class="dpad-btn dpad-right" id="dpadRight">▶</button>
+    </div>
+    <button class="mg-action-btn" id="mgActionBtn">
+      <span>💥</span>
+      <span>EMPUJÓN</span>
+    </button>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: MENÚ PRINCIPAL DE BIENVENIDA A LA FIESTA 3D
+       ======================================================================== -->
+  <div class="party-modal-backdrop" id="mainMenuModal">
+    <div class="party-modal-card">
+      <div class="title-logo-badge">✨ Edición Especial Cumpleaños 3D ✨</div>
+      <div style="font-size: 46px; margin: 4px 0;">🐧🎲🐷</div>
+      <h1 class="party-main-title">CHIMPI & PINCHI<br>PARTY 3D</h1>
+      <p class="party-sub-desc">
+        ¡Recorre la Isla de Cumpleaños en 3D, lanza dados mágicos, compite en minijuegos de fin de ronda y consigue más <b>Super Estrellas ⭐</b>!
+      </p>
+
+      <!-- Selector de Jugadores -->
+      <div class="setup-section">
+        <div class="setup-label">👥 Modo de Jugadores</div>
+        <div class="setup-btn-row">
+          <button class="setup-opt-btn selected" onclick="PartyGameUI.selectPlayerMode(false, this)">
+            👤 1 Jugador<br><small>(Pinchi vs Chimpi IA)</small>
+          </button>
+          <button class="setup-opt-btn" onclick="PartyGameUI.selectPlayerMode(true, this)">
+            👥 2 Jugadores<br><small>(Mismo dispositivo)</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- Selector de Turnos -->
+      <div class="setup-section">
+        <div class="setup-label">⏱️ Duración del Tablero</div>
+        <div class="setup-btn-row">
+          <button class="setup-opt-btn selected" onclick="PartyGameUI.selectTurnCount(5, this)">
+            ⚡ 5 Turnos<br><small>(Fiesta Rápida)</small>
+          </button>
+          <button class="setup-opt-btn" onclick="PartyGameUI.selectTurnCount(10, this)">
+            🎲 10 Turnos<br><small>(Clásica)</small>
+          </button>
+          <button class="setup-opt-btn" onclick="PartyGameUI.selectTurnCount(15, this)">
+            👑 15 Turnos<br><small>(Gran Gala)</small>
+          </button>
+        </div>
+      </div>
+
+      <button class="party-primary-btn" id="menuOnlineInviteBtn" style="display:none;background:linear-gradient(180deg,#28a745,#157347);color:#fff;" onclick="PartyGameUI.inviteOnlineFromMenu()">
+        🟢 ¡INVITAR ONLINE (2 MÓVILES)!
+      </button>
+
+      <button class="party-primary-btn" onclick="PartyGameUI.startPartyGame()">
+        🎉 ¡EMPEZAR LA FIESTA 3D!
+      </button>
+
+      <button class="party-secondary-btn" onclick="PartyGameUI.openFreeMinigamesMenu()">
+        🕹️ Salón de Minijuegos 3D Libres
+      </button>
+
+      <button class="hud-icon-btn exit-btn" style="width:100%;justify-content:center;padding:10px;margin-top:4px;" onclick="PartyGameUI.exitToMSN()">
+        🔙 Volver al MSN Messenger
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: SALÓN DE MINIJUEGOS 3D LIBRES
+       ======================================================================== -->
+  <div class="party-modal-backdrop" id="freeMinigamesModal" style="display: none;">
+    <div class="party-modal-card">
+      <div class="title-logo-badge">🕹️ Modo Arcade 3D</div>
+      <h2 class="party-main-title" style="font-size: 24px;">MINIJUEGOS 3D LIBRES</h2>
+      <p class="party-sub-desc">Elige cualquier minijuego 3D para entrenar o retar a Chimpi directamente:</p>
+      <div id="freeMgList" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px;"></div>
+      <button class="party-primary-btn" style="background: linear-gradient(180deg, #ffcf33, #ff8800); font-size: 15px; padding: 11px;" onclick="PartyGameUI.backToMainMenu()">
+        🔙 Volver al Menú Principal
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: TIENDA DE OBJETOS Y DADOS ESPECIALES
+       ======================================================================== -->
+  <div class="party-modal-backdrop" id="shopModal" style="display: none;">
+    <div class="party-modal-card">
+      <div class="title-logo-badge">🏪 Bazar Mágico de la Isla</div>
+      <h2 class="party-main-title" style="font-size: 23px;" id="shopCustomerTitle">Tienda de Objetos</h2>
+      <p class="party-sub-desc">Compra un dado especial o imán para tu próximo turno:</p>
+      <div class="shop-items-grid" id="shopItemsGrid"></div>
+      <button class="party-secondary-btn" id="closeShopBtn">
+        Pasar sin comprar ➡️
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: COMPRA DE LA SUPER ESTRELLA DORADA (⭐)
+       ======================================================================== -->
+  <div class="party-modal-backdrop" id="starModal" style="display: none;">
+    <div class="party-modal-card">
+      <div style="font-size: 62px; margin-bottom: 6px;">⭐</div>
+      <h2 class="party-main-title" style="font-size: 25px;">¡¡HAS LLEGADO A LA SUPER ESTRELLA!!</h2>
+      <p class="party-sub-desc" style="font-size: 15px; color: #fff;">
+        <b id="starBuyerName">Pinchi 🐧</b>, tienes suficientes monedas.<br>
+        ¿Quieres canjear <b>20 💰</b> por <b>+1 Super Estrella Dorada ⭐</b>?
+      </p>
+      <div id="starOnlineWaitMsg" style="display:none;padding:12px;color:#fef08a;font-weight:bold;font-size:14px;">
+        ⏳ Esperando a que decida desde su móvil...
+      </div>
+      <button class="party-primary-btn" id="buyStarConfirmBtn">
+        ⭐ ¡SÍ, COMPRAR ESTRELLA (20 💰)!
+      </button>
+      <button class="party-secondary-btn" id="buyStarSkipBtn">
+        Ahora no, ahorrar monedas
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 5: INTRODUCCIÓN AL MINIJUEGO 3D DE FIN DE RONDA
+       ======================================================================== -->
+  <div class="party-modal-backdrop" id="minigameIntroModal" style="display: none;">
+    <div class="party-modal-card">
+      <div class="title-logo-badge">🕹️ ¡MINIJUEGO DE FIN DE RONDA!</div>
+      <h2 class="party-main-title" style="font-size: 26px; margin-top: 8px;" id="mgIntroTitle">🧊 Duelo en el Témpano</h2>
+      <p class="party-sub-desc" style="font-size: 14px; color: #f1f5f9;" id="mgIntroDesc">
+        Descripción del minijuego
+      </p>
+      <div class="setup-section" style="text-align: left; font-size: 12px; color: #cbd5e1; line-height: 1.5;">
+        🎮 <b>Controles Móvil / Táctil:</b> Cruceta izquierda para moverte + Botón derecho para Empujón.<br>
+        ⌨️ <b>Controles PC:</b> <code>WASD</code> + <code>Espacio</code> (En 2J: Chimpi usa <code>Flechas</code> + <code>Enter</code>).
+      </div>
+      <button class="party-primary-btn" id="startMgNowBtn">
+        🚀 ¡A JUGAR!
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 6: CEREMONIA FINAL DE SUPERESTRELLAS Y PODIO
+       ======================================================================== -->
+  <div class="party-modal-backdrop" id="podiumModal" style="display: none;">
+    <div class="party-modal-card">
+      <div class="title-logo-badge">🏆 Ceremonia de Clausura 🏆</div>
+      <div style="font-size: 56px; margin: 6px 0;" id="podiumWinnerIcon">🐧👑</div>
+      <h2 class="party-main-title" style="font-size: 24px;" id="podiumWinnerTitle">¡¡PINCHI GANA LA FIESTA!!</h2>
+
+      <div class="setup-section" style="text-align: left; font-size: 13px; color: #fef08a;">
+        <div class="setup-label" style="text-align: center;">🌟 Estrellas Bonus Entregadas</div>
+        <div id="podiumBonusList"></div>
+      </div>
+
+      <div class="setup-section" style="font-size: 16px; color: #fff; line-height: 1.6;" id="podiumFinalTable"></div>
+
+      <button class="party-primary-btn" onclick="PartyGameUI.backToMainMenu()">
+        🔄 Jugar Otra Partida
+      </button>
+      <button class="party-secondary-btn" onclick="PartyGameUI.exitToMSN()">
+        🔙 Volver al MSN Messenger
+      </button>
+    </div>
+  </div>
+
+  <!-- Carga de Three.js local (Zero npm, 100% Offline) y Módulos del Juego -->
+  <script src="./js/libs/three.min.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/models.js"></script>
+  <script src="./js/board.js"></script>
+  <script src="./js/minigames3d.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>
+

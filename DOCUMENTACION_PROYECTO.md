@@ -211,3 +211,31 @@ Implementada en `msn/index.html` para proporcionar una apertura automática, inm
 4. **Aislamiento Técnico:**
    - 100% Vanilla HTML5, CSS3 y JS nativo sin librerías externas ni npm.
    - Desacoplado: No interfiere en la sincronización WebRTC (`live_chimpi.js`), minijuegos ni el Service Worker (`sw.js`).
+
+---
+
+## 🎲 10. Chimpi & Pinchi Party 3D (`msn/party/`)
+
+Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integrado como proyecto autónomo dentro del alcance offline de la PWA (`msn/party/`) y accesible mediante un lanzador destacado a pantalla completa desde el Salón de Juegos de MSN:
+1. **Arquitectura 3D Zero-NPM & 100% Offline:**
+   - Motor WebGL mediante `msn/party/js/libs/three.min.js` local precacheado en `msn/sw.js` (v46).
+   - Lanzador a pantalla completa (`openParty3DLauncher` en `msn/minigames.js`) que abre el juego a `100vw × 100dvh` sin recargar ni perder el estado del chat ni la conexión WebRTC en directo del MSN.
+2. **Modelos 3D Procedurales (`msn/party/js/models.js`):**
+   - **Pinchi 🐧 en 3D:** Cuerpo ovoide esmaltado, barriguita blanca, ojos con brillo, mofletes, pico naranja, bufanda celeste MSN, gorrito de fiesta y aletas animadas.
+   - **Chimpi 🐷 en 3D:** Cuerpo rechoncho rosado, hocico 3D con orificios, orejitas anguladas, pajarita dorada, pezuñas y colita rizada.
+   - **Dado 3D (`createDice3D`) y Super Estrella Dorada 3D (`createStarTrophy3D`).**
+3. **Tablero Isla de Cumpleaños (`msn/party/js/board.js`):**
+   - Archipiélago 3D mitad pradera de Chimpi / mitad glaciar de Pinchi con monumento central de Tarta de Cumpleaños de 2 pisos y 24 casillas cilíndricas 3D conectadas (Azules `+3 💰`, Rojas `-3 💰`, Evento `❓`, Tienda `🏪`, Duelo `⚔️` y Casilla de la Estrella `⭐`).
+4. **3 Minijuegos 3D de Fin de Ronda y Modo Arcade Libre (`msn/party/js/minigames3d.js`):**
+   - **🧊 Duelo en el Témpano 3D (Sumo):** Empujones con físicas e inclinación del hielo.
+   - **⛄ Avalancha Polar 3D:** Esquiva de bolas de nieve gigantes y recogida de monedas.
+   - **🎂 Fiebre de Tartas 3D:** Recolección de tartas y estrellas esquivando bombas.
+5. **Tienda de Dados Especiales y Ceremonia de Clausura (`msn/party/js/game.js`):**
+   - Dados mágicos (*Dado Helado ❄️*, *Dado Bellota 🌰*, *Super Dado Dorado ⚡*, *Imán Roba-Monedas 🧲*) y entrega final de **Estrellas Bonus** (*Estrella de Minijuegos* y *Estrella Millonaria*).
+6. **Modo Online en Directo entre 2 Móviles (WebRTC P2P):**
+   - Invitación desde el Salón de Juegos MSN con selector de 5, 10 o 15 turnos (`sendLiveGameInvite('party3d', ...)`). Al aceptar, se abre la pantalla completa 3D sincronizada en ambos teléfonos.
+   - **Tablero sincronizado:** En el móvil de Pinchi se controla a Pinchi 🐧 y en el móvil de Chimpi (`?rol=chimpi`) se controla a Chimpi 🐷 (`ROLL_DICE` con semilla determinista de eventos/duelos, `USE_ITEM`, `STAR_DECISION` y `SHOP_DECISION`).
+   - **Minijuegos 3D en tiempo real:** Cada jugador usa la cruceta táctil y botón de empujón en su propio teléfono (`MG_INPUT` ↔ `MG_STATE` a 22Hz con Host autoritativo en Pinchi).
+7. **Modo Oculto / Desbloqueo Dev (10 toques o `?dev=1`):**
+   - En producción, la tarjeta aparece discreta con candado: `🔒 Próximamente: Nueva Sorpresa de Cumpleaños (Zona en preparación para el gran día... 🚧)`.
+   - Al pulsarla 10 veces seguidas (o entrar con `?dev=1` / `?party=1` en la URL), se desbloquea en la sesión (`sessionStorage`), suena un acorde triunfal y muestra la tarjeta dorada oficial permitiendo jugar y enviar invitaciones Online.

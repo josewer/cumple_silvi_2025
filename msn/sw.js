@@ -1,5 +1,5 @@
-// Service Worker v45 - Diagnóstico en pantalla de señal P2P y catálogo de juegos
-const CACHE_NAME = 'msn-pinchi-v45';
+// Service Worker v47 - Chimpi & Pinchi Party 3D Online 2 Móviles + Catálogo de juegos MSN
+const CACHE_NAME = 'msn-pinchi-v47';
 
 const CORE_ASSETS = [
   './',
@@ -7,6 +7,15 @@ const CORE_ASSETS = [
   './manifest.json',
   './minigames.js',
   './live_chimpi.js',
+  // Chimpi & Pinchi Party 3D (Juego Completo a Pantalla Completa)
+  './party/index.html',
+  './party/css/party.css',
+  './party/js/libs/three.min.js',
+  './party/js/audio.js',
+  './party/js/models.js',
+  './party/js/board.js',
+  './party/js/minigames3d.js',
+  './party/js/game.js',
   // Módulos de minijuegos MSN
   './games/penguin.js',
   './games/memory.js',
@@ -186,10 +195,10 @@ self.addEventListener('fetch', event => {
           return networkResponse;
         })
         .catch(async () => {
-          // Si no hay conexión o el servidor falla, servir index.html de la caché
-          const cached = await caches.match('./index.html', { ignoreSearch: true }) 
-                      || await caches.match('./', { ignoreSearch: true })
-                      || await caches.match(request, { ignoreSearch: true });
+          // Si no hay conexión o el servidor falla, servir primero la página solicitada (p.ej. ./party/index.html) o index.html de la caché
+          const cached = await caches.match(request, { ignoreSearch: true })
+                      || await caches.match('./index.html', { ignoreSearch: true }) 
+                      || await caches.match('./', { ignoreSearch: true });
           if (cached) return cached;
           return new Response('MSN Messenger está disponible sin conexión.', {
             headers: { 'Content-Type': 'text/plain; charset=utf-8' }
