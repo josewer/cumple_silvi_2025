@@ -235,7 +235,7 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
 6. **Modo Online en Directo entre 2 Móviles (WebRTC P2P):**
    - Invitación desde el Salón de Juegos MSN con selector de 5, 10 o 15 turnos (`sendLiveGameInvite('party3d', ...)`). Al aceptar, se abre la pantalla completa 3D sincronizada en ambos teléfonos.
    - **Tablero sincronizado:** En el móvil de Pinchi se controla a Pinchi 🐧 y en el móvil de Chimpi (`?rol=chimpi`) se controla a Chimpi 🐷 (`ROLL_DICE` con semilla determinista de eventos/duelos, `USE_ITEM`, `STAR_DECISION` y `SHOP_DECISION`).
-   - **Minijuegos 3D en tiempo real:** Cada jugador usa la cruceta táctil y botón de empujón en su propio teléfono (`MG_INPUT` ↔ `MG_STATE` a 22Hz con Host autoritativo en Pinchi).
+   - **Minijuegos 3D en tiempo real:** Cada jugador usa el **Joystick Analógico Virtual 360°** y botón de empujón en su propio teléfono (`MG_INPUT` ↔ `MG_STATE` a 22Hz con Host autoritativo en Pinchi).
 7. **Modo Oculto / Desbloqueo Dev (10 toques o `?dev=1`):**
    - En producción, la tarjeta aparece discreta con candado: `🔒 Próximamente: Nueva Sorpresa de Cumpleaños (Zona en preparación para el gran día... 🚧)`.
    - Al pulsarla 10 veces seguidas (o entrar con `?dev=1` / `?party=1` en la URL), se desbloquea en la sesión (`sessionStorage`), suena un acorde triunfal y muestra la tarjeta dorada oficial permitiendo jugar y enviar invitaciones Online.

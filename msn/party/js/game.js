@@ -1112,34 +1112,117 @@
       keysPressed[e.code] = false;
     });
 
-    var dirs = [
-      { id: 'dpadUp', x: 0, z: -1 },
-      { id: 'dpadDown', x: 0, z: 1 },
-      { id: 'dpadLeft', x: -1, z: 0 },
-      { id: 'dpadRight', x: 1, z: 0 }
-    ];
+    // Joystick Analógico Virtual 360° para pantalla táctil y ratón
+    var joystickZone = document.getElementById('joystickZone');
+    var joystickBase = document.getElementById('joystickBase');
+    var joystickKnob = document.getElementById('joystickKnob');
 
-    dirs.forEach(function (d) {
-      var el = document.getElementById(d.id);
-      if (!el) return;
-      var activate = function (ev) {
-        if (ev) ev.preventDefault();
-        el.classList.add('pressed');
-        inputState.p1.x = d.x;
-        inputState.p1.z = d.z;
+    if (joystickZone && joystickBase && joystickKnob) {
+      var isDraggingJoy = false;
+      var joyTouchId = null;
+      var maxRadius = 42;
+
+      var processJoystickMove = function (clientX, clientY) {
+        var rect = joystickBase.getBoundingClientRect();
+        var centerX = rect.left + rect.width / 2;
+        var centerY = rect.top + rect.height / 2;
+
+        var dx = clientX - centerX;
+        var dy = clientY - centerY;
+        var dist = Math.hypot(dx, dy);
+
+        var clampedDist = Math.min(dist, maxRadius);
+        var angle = Math.atan2(dy, dx);
+
+        var knobX = Math.cos(angle) * clampedDist;
+        var knobY = Math.sin(angle) * clampedDist;
+
+        joystickKnob.style.transform = 'translate3d(' + knobX.toFixed(1) + 'px, ' + knobY.toFixed(1) + 'px, 0)';
+
+        var norm = clampedDist / maxRadius;
+        inputState.p1.x = Number((Math.cos(angle) * norm).toFixed(3));
+        inputState.p1.z = Number((Math.sin(angle) * norm).toFixed(3));
       };
-      var release = function (ev) {
-        if (ev) ev.preventDefault();
-        el.classList.remove('pressed');
-        if (inputState.p1.x === d.x) inputState.p1.x = 0;
-        if (inputState.p1.z === d.z) inputState.p1.z = 0;
+
+      var resetJoystick = function () {
+        isDraggingJoy = false;
+        joyTouchId = null;
+        joystickBase.classList.remove('active');
+        joystickKnob.style.transition = 'transform 0.15s ease-out';
+        joystickKnob.style.transform = 'translate3d(0, 0, 0)';
+        setTimeout(function () {
+          if (!isDraggingJoy && joystickKnob) {
+            joystickKnob.style.transition = '';
+          }
+        }, 160);
+        inputState.p1.x = 0;
+        inputState.p1.z = 0;
       };
-      el.addEventListener('touchstart', activate, { passive: false });
-      el.addEventListener('touchend', release, { passive: false });
-      el.addEventListener('mousedown', activate);
-      el.addEventListener('mouseup', release);
-      el.addEventListener('mouseleave', release);
-    });
+
+      // Eventos táctiles para móviles iOS y Android
+      joystickZone.addEventListener('touchstart', function (ev) {
+        ev.preventDefault();
+        if (isDraggingJoy) return;
+        var touch = ev.changedTouches[0];
+        joyTouchId = touch.identifier;
+        isDraggingJoy = true;
+        joystickKnob.style.transition = '';
+        joystickBase.classList.add('active');
+        processJoystickMove(touch.clientX, touch.clientY);
+      }, { passive: false });
+
+      window.addEventListener('touchmove', function (ev) {
+        if (!isDraggingJoy) return;
+        for (var i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === joyTouchId) {
+            ev.preventDefault();
+            processJoystickMove(ev.changedTouches[i].clientX, ev.changedTouches[i].clientY);
+            break;
+          }
+        }
+      }, { passive: false });
+
+      window.addEventListener('touchend', function (ev) {
+        if (!isDraggingJoy) return;
+        for (var i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === joyTouchId) {
+            resetJoystick();
+            break;
+          }
+        }
+      });
+
+      window.addEventListener('touchcancel', function (ev) {
+        if (!isDraggingJoy) return;
+        for (var i = 0; i < ev.changedTouches.length; i++) {
+          if (ev.changedTouches[i].identifier === joyTouchId) {
+            resetJoystick();
+            break;
+          }
+        }
+      });
+
+      // Compatibilidad con ratón para pruebas en escritorio
+      joystickZone.addEventListener('mousedown', function (ev) {
+        ev.preventDefault();
+        isDraggingJoy = true;
+        joyTouchId = null;
+        joystickKnob.style.transition = '';
+        joystickBase.classList.add('active');
+        processJoystickMove(ev.clientX, ev.clientY);
+      });
+
+      window.addEventListener('mousemove', function (ev) {
+        if (!isDraggingJoy || joyTouchId !== null) return;
+        processJoystickMove(ev.clientX, ev.clientY);
+      });
+
+      window.addEventListener('mouseup', function () {
+        if (isDraggingJoy && joyTouchId === null) {
+          resetJoystick();
+        }
+      });
+    }
 
     var dashBtn = document.getElementById('mgActionBtn');
     if (dashBtn) {
