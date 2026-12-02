@@ -715,3 +715,495 @@ html, body {
   }
 }
 
+/* ============================================================================
+   EMOTES / REACCIONES FLOTANTES EN TIEMPO REAL
+   ============================================================================ */
+.emotes-floating-bar {
+  position: fixed;
+  top: 76px;
+  right: 12px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.emote-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  background: rgba(15, 23, 42, 0.75);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  transition: transform 0.15s, background 0.15s;
+}
+
+.emote-btn:active {
+  transform: scale(1.25);
+  background: rgba(255, 215, 0, 0.5);
+}
+
+.emote-bubble {
+  position: fixed;
+  z-index: 28;
+  padding: 8px 14px;
+  border-radius: 16px;
+  font-size: 24px;
+  font-weight: 900;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  display: none;
+  pointer-events: none;
+  animation: popEmote 1.8s ease-out forwards;
+}
+
+.emote-bubble.pinchi {
+  top: 72px;
+  left: 20px;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  border: 3px solid #7dd3fc;
+}
+
+.emote-bubble.chimpi {
+  top: 72px;
+  right: 20px;
+  background: linear-gradient(135deg, #ec4899, #be185d);
+  border: 3px solid #fbcfe8;
+}
+
+@keyframes popEmote {
+  0% { transform: scale(0.4) translateY(10px); opacity: 0; }
+  20% { transform: scale(1.15) translateY(0); opacity: 1; }
+  35% { transform: scale(1.0) translateY(0); opacity: 1; }
+  80% { transform: scale(1.0) translateY(0); opacity: 1; }
+  100% { transform: scale(0.8) translateY(-20px); opacity: 0; }
+}
+
+/* ============================================================================
+   BANNER «¡ÚLTIMOS 2 TURNOS!» (HOMESTRETCH)
+   ============================================================================ */
+.homestretch-banner-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 95;
+  background: rgba(10, 15, 30, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.homestretch-content {
+  background: linear-gradient(135deg, #b91c1c, #7f1d1d);
+  border: 4px solid #facc15;
+  border-radius: 24px;
+  padding: 24px 30px;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(250, 204, 21, 0.7);
+  max-width: 90vw;
+  animation: zoomPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* ============================================================================
+   RULETA LUMINOSA DE MINIJUEGOS
+   ============================================================================ */
+.minigame-roulette-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 90;
+  background: rgba(10, 20, 45, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mg-roulette-card {
+  background: linear-gradient(135deg, #1e1b4b, #312e81);
+  border: 4px solid #a855f7;
+  box-shadow: 0 0 35px rgba(168, 85, 247, 0.6);
+  border-radius: 24px;
+  padding: 24px;
+  text-align: center;
+  max-width: 90vw;
+  width: 340px;
+}
+
+.mg-roulette-spinner {
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px dashed #facc15;
+  border-radius: 16px;
+  padding: 14px 18px;
+  font-size: 19px;
+  font-weight: 900;
+  color: #fff;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+}
+
+/* ============================================================================
+   VALE DE CUMPLEAÑOS RECOMPENSA FINAL
+   ============================================================================ */
+.voucher-card {
+  background: linear-gradient(135deg, #fef08a, #fde047);
+  border: 3px dashed #ca8a04;
+  border-radius: 18px;
+  padding: 16px;
+  color: #713f12;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.4);
+  animation: zoomPop 0.5s ease;
+}
+
+.voucher-title {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #854d0e;
+}
+
+.voucher-text {
+  font-size: 18px;
+  font-weight: 900;
+  margin: 8px 0;
+  color: #422006;
+}
+
+.voucher-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a16207;
+}
+
+/* ============================================================================
+   SELECTOR DE MINIJUEGOS DE FIN DE RONDA (3 OPCIONES)
+   ============================================================================ */
+.mg-vote-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .mg-vote-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.mg-vote-card {
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 18px;
+  padding: 14px 10px;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  font-family: inherit;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  touch-action: manipulation;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 140px;
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mg-vote-card * {
+  pointer-events: none;
+}
+
+.mg-vote-card:hover, .mg-vote-card:active {
+  transform: translateY(-3px) scale(1.02);
+  border-color: #ffd700;
+  background: rgba(255, 215, 0, 0.15);
+  box-shadow: 0 8px 24px rgba(255, 215, 0, 0.35);
+}
+
+.mg-vote-card.selected {
+  border-color: #00f5d4;
+  background: rgba(0, 245, 212, 0.22);
+  box-shadow: 0 0 25px rgba(0, 245, 212, 0.6);
+  transform: scale(1.03);
+}
+
+.mg-vote-card.mystery {
+  border: 2px dashed #f72585;
+  background: linear-gradient(145deg, rgba(114, 9, 183, 0.25), rgba(247, 37, 133, 0.2));
+}
+
+.mg-vote-card.mystery:hover, .mg-vote-card.mystery:active {
+  border-color: #ff007f;
+  background: linear-gradient(145deg, rgba(114, 9, 183, 0.4), rgba(247, 37, 133, 0.35));
+  box-shadow: 0 8px 25px rgba(247, 37, 133, 0.5);
+}
+
+.mg-vote-icon {
+  font-size: 38px;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+}
+
+.mg-vote-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.25;
+  margin-bottom: 4px;
+}
+
+.mg-vote-desc {
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.3;
+}
+
+.mg-vote-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: #3b82f6;
+  color: #fff;
+  margin-top: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.mg-vote-tag.mystery-tag {
+  background: linear-gradient(90deg, #7209b7, #f72585);
+  box-shadow: 0 2px 8px rgba(247, 37, 133, 0.4);
+}
+
+/* ============================================================================
+   CUENTA ATRÁS DE INICIO DE MINIJUEGO (3, 2, 1, ¡YA!)
+   ============================================================================ */
+.mg-countdown-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 15, 35, 0.45);
+  pointer-events: none;
+}
+
+.mg-countdown-card {
+  background: rgba(15, 23, 42, 0.88);
+  border: 3px solid #facc15;
+  border-radius: 24px;
+  padding: 20px 28px;
+  text-align: center;
+  max-width: 88vw;
+  width: 340px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+}
+
+.mg-countdown-title {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fef08a;
+  margin-bottom: 6px;
+}
+
+.mg-countdown-tip {
+  font-size: 13px;
+  color: #e2e8f0;
+  line-height: 1.35;
+  margin-bottom: 12px;
+}
+
+.mg-countdown-number {
+  font-size: 64px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 4px 16px rgba(250, 204, 21, 0.8);
+  line-height: 1;
+  animation: zoomPop 0.35s ease;
+}
+
+.mg-countdown-number.go {
+  color: #4ade80;
+  font-size: 54px;
+}
+
+/* ============================================================================
+   MODAL DE RESUMEN DE RESULTADOS DE MINIJUEGO
+   ============================================================================ */
+.mg-summary-card {
+  max-width: 420px;
+}
+
+.mg-summary-trophy {
+  font-size: 52px;
+  margin: 6px 0 2px;
+}
+
+.mg-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.mg-summary-player {
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.mg-summary-player.winner {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.16);
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.35);
+}
+
+.mg-sum-avatar {
+  font-size: 32px;
+}
+
+.mg-sum-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 2px;
+}
+
+.mg-sum-score {
+  font-size: 15px;
+  font-weight: 700;
+  color: #93c5fd;
+  margin-top: 4px;
+}
+
+.mg-sum-reward {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fde047;
+  margin-top: 4px;
+}
+
+.mg-summary-vs {
+  font-size: 16px;
+  font-weight: 900;
+  color: #94a3b8;
+}
+
+.mg-summary-standings {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #e2e8f0;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+/* ============================================================================
+   COMENTARISTAS / SPEAKERS EN DIRECTO (DON NOSTI & CHISPITA)
+   ============================================================================ */
+.party-speakers-box {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 65;
+  width: min(92vw, 430px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid #38bdf8;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  animation: zoomPop 0.28s ease;
+}
+
+.party-speakers-box[data-speaker="chispita"] {
+  border-color: #f472b6;
+}
+
+.speaker-avatar-badge {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  animation: bounce 0.65s infinite alternate;
+}
+
+.speaker-content {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.speaker-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.speaker-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: #fde047;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.speaker-live-pill {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+}
+
+.speaker-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.3;
+}
+
+
+

@@ -214,28 +214,85 @@ Implementada en `msn/index.html` para proporcionar una apertura automática, inm
 
 ---
 
-## 🎲 10. Chimpi & Pinchi Party 3D (`msn/party/`)
+## 🎲 10. Chimpi & Pinchi Party 3D Deluxe (`msn/party/`)
 
 Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integrado como proyecto autónomo dentro del alcance offline de la PWA (`msn/party/`) y accesible mediante un lanzador destacado a pantalla completa desde el Salón de Juegos de MSN:
 1. **Arquitectura 3D Zero-NPM & 100% Offline:**
-   - Motor WebGL mediante `msn/party/js/libs/three.min.js` local precacheado en `msn/sw.js` (v46).
+   - Motor WebGL mediante `msn/party/js/libs/three.min.js` local precacheado en `msn/sw.js` (v49).
    - Lanzador a pantalla completa (`openParty3DLauncher` en `msn/minigames.js`) que abre el juego a `100vw × 100dvh` sin recargar ni perder el estado del chat ni la conexión WebRTC en directo del MSN.
 2. **Modelos 3D Procedurales (`msn/party/js/models.js`):**
    - **Pinchi 🐧 en 3D:** Cuerpo ovoide esmaltado, barriguita blanca, ojos con brillo, mofletes, pico naranja, bufanda celeste MSN, gorrito de fiesta y aletas animadas.
    - **Chimpi 🐷 en 3D:** Cuerpo rechoncho rosado, hocico 3D con orificios, orejitas anguladas, pajarita dorada, pezuñas y colita rizada.
-   - **Dado 3D (`createDice3D`) y Super Estrella Dorada 3D (`createStarTrophy3D`).**
-3. **Tablero Isla de Cumpleaños (`msn/party/js/board.js`):**
-   - Archipiélago 3D mitad pradera de Chimpi / mitad glaciar de Pinchi con monumento central de Tarta de Cumpleaños de 2 pisos y 24 casillas cilíndricas 3D conectadas (Azules `+3 💰`, Rojas `-3 💰`, Evento `❓`, Tienda `🏪`, Duelo `⚔️` y Casilla de la Estrella `⭐`).
-4. **3 Minijuegos 3D de Fin de Ronda y Modo Arcade Libre (`msn/party/js/minigames3d.js`):**
-   - **🧊 Duelo en el Témpano 3D (Sumo):** Empujones con físicas e inclinación del hielo.
-   - **⛄ Avalancha Polar 3D:** Esquiva de bolas de nieve gigantes y recogida de monedas.
-   - **🎂 Fiebre de Tartas 3D:** Recolección de tartas y estrellas esquivando bombas.
-5. **Tienda de Dados Especiales y Ceremonia de Clausura (`msn/party/js/game.js`):**
-   - Dados mágicos (*Dado Helado ❄️*, *Dado Bellota 🌰*, *Super Dado Dorado ⚡*, *Imán Roba-Monedas 🧲*) y entrega final de **Estrellas Bonus** (*Estrella de Minijuegos* y *Estrella Millonaria*).
-6. **Modo Online en Directo entre 2 Móviles (WebRTC P2P):**
-   - Invitación desde el Salón de Juegos MSN con selector de 5, 10 o 15 turnos (`sendLiveGameInvite('party3d', ...)`). Al aceptar, se abre la pantalla completa 3D sincronizada en ambos teléfonos.
-   - **Tablero sincronizado:** En el móvil de Pinchi se controla a Pinchi 🐧 y en el móvil de Chimpi (`?rol=chimpi`) se controla a Chimpi 🐷 (`ROLL_DICE` con semilla determinista de eventos/duelos, `USE_ITEM`, `STAR_DECISION` y `SHOP_DECISION`).
-   - **Minijuegos 3D en tiempo real:** Cada jugador usa el **Joystick Analógico Virtual 360°** y botón de empujón en su propio teléfono (`MG_INPUT` ↔ `MG_STATE` a 22Hz con Host autoritativo en Pinchi).
-7. **Modo Oculto / Desbloqueo Dev (10 toques o `?dev=1`):**
-   - En producción, la tarjeta aparece discreta con candado: `🔒 Próximamente: Nueva Sorpresa de Cumpleaños (Zona en preparación para el gran día... 🚧)`.
-   - Al pulsarla 10 veces seguidas (o entrar con `?dev=1` / `?party=1` en la URL), se desbloquea en la sesión (`sessionStorage`), suena un acorde triunfal y muestra la tarjeta dorada oficial permitiendo jugar y enviar invitaciones Online.
+   - **Dado 3D (`createDice3D`), Super Estrella Dorada 3D (`createStarTrophy3D`) y Trampas 3D.**
+3. **Mundos 3D Modulares en Ficheros Independientes (`msn/party/js/worlds/`):**
+   - Cada mundo reside en su archivo individual desacoplado del tablero:
+     - `island.js` (**🏔️ Isla Cumpleaños**): Mitad pradera de Chimpi y mitad glaciar de Pinchi con monumento de Tarta de Cumpleaños de 2 pisos, pinos nevados y nubes flotantes.
+     - `chocolate.js` (**🍫 Volcán Dulce**): Mar de chocolate fundido, isla de bizcocho rosa, volcán central humeante con cascada de chocolate, piruletas/bastones de caramelo 3D y nubes de algodón de azúcar.
+     - `msn.js` (**💿 Ciber MSN**): Entorno espacial retro-futurista con rejilla neón cian/magenta, tótem central MSN con anillo orbital giratorio y cristales holográficos.
+   - **Tablero Orquestador y Cruce Central (`msn/party/js/board.js`):** Gestiona las 24 casillas exteriores y la bifurcación del **Puente Atajo Central** (casillas #25, #26, #27 que cruzan hacia la #18).
+4. **Catálogo Completo de 8 Minijuegos 3D Modulares (`msn/party/js/minigames/`):**
+   - Orquestador central: `msn/party/js/minigames3d.js` (`PartyMinigames3D.registerMinigame`).
+   - Cada minijuego reside en su archivo individual:
+     - `sumo.js` (**🧊 Duelo en el Témpano 3D**): Témpano basculante, empujones físicos con el botón de acción y detección de caídas.
+     - `avalanche.js` (**⛄ Avalancha Polar 3D**): Pista de esquí polar, esquivar bolas de nieve gigantes y recoger monedas.
+     - `cakes.js` (**🎂 Fiebre de Tartas 3D**): Lluvia de tartas de fresa (+1), tartas doradas (+3) y bombas (-2).
+     - `hexagong.js` (**🧊 El Suelo se Rompe 3D**): Cuadrícula hexagonal de hielo que tiembla y cae al agua tras ser pisada. ¡El último en caer gana!
+     - `hot-gift.js` (**💣 El Regalo Explosivo 3D**): Patata caliente con regalo-bomba chisporroteante; debes tocar al rival para pasárselo antes de que explote.
+     - `snowball-shoot.js` (**❄️ Cañonazo Polar 3D**): Batalla con 3 corazones de vida, bloques de nieve de cobertura y disparo direccional de bolas de nieve.
+     - `bridge-memory.js` (**🌉 Puente de Cristal 3D**): Memorizar las baldosas seguras antes de que se apaguen; si pisas el cristal falso se rompe y caes al agua.
+     - `pose-photo.js` (**📸 ¡Foto de Cumpleaños! 3D**): Foco de cámara móvil por el escenario; colócate en el centro del foco al saltar el flash y empuja a tu rival.
+5. **Tienda Ampliada, Trampas 3D y Casillas Especiales (`msn/party/js/game.js`):**
+   - **Objetos y Trampas:** *Dado Doble (5 💰)*, *Dado Exacto (8 💰)*, *Imán Roba-Monedas (10 💰)*, *Placa de Hielo de Pinchi (5 💰 - trampa que hace perder 6 monedas)*, *Charco de Barro de Chimpi (7 💰 - trampa que reduce la siguiente tirada a 1-3)* y *Cohete a la Estrella (15 💰 - vuelo parabólico 3D)*.
+   - **Duelo Interactivo (`⚔️`):** Modal de apuestas (5, 10 o Todo o Nada) con lanzamiento de dados cara a cara.
+   - **Fantasma Zumbido (`👻`):** Robar monedas gratis (7-12) o pagar 30 💰 para robar 1 Super Estrella.
+   - **Recta Final («¡Últimos 2 Turnos!»):** Evento dramático donde las casillas azules y rojas duplican su valor (+6 💰 / -6 💰).
+   - **Selector de 3 Minijuegos de Fin de Ronda (2 Reales + 1 Misterio 🎲):** Al terminar la ronda se abre el modal `#minigameVoteModal` con 3 opciones interactivas: Opción 1 (Juego real aleatorio A), Opción 2 (Juego real aleatorio B diferente a A) y Opción 3 (¡Aleatorio Sorpresa! 🎲). Si se elige una opción real se accede directamente a ella; si se elige la opción sorpresa, se activa la ruleta animada estilo arcade con sonido de tic-tac que revela el minijuego sorteado por sorpresa de todo el catálogo. En modo Online P2P, los votos se sincronizan (`MG_POLL_OPTIONS` y `MG_VOTE`) desempatando al 50% si eligen opciones distintas.
+6. **Reacciones / Emotes en Tiempo Real y Cofre de Vales:**
+   - Barra flotante con 4 emotes (`🐧 ¡Pío!`, `🐷 ¡Oink!`, `😂 ¡Jaja!`, `😱 ¡Nooo!`): emite sonidos sintetizados Web Audio, hace saltar el modelo 3D y muestra un bocadillo animado sincronizado por WebRTC en ambos móviles.
+   - **Cofre del Ganador:** Al concluir el podio, el ganador abre un cofre 3D con fanfarria triunfal que revela un **Vale de Cumpleaños Canjeable en la vida real** (cine, cenas, masajes, librarse de fregar, etc.).
+7. **Arquitectura de Doble Escena 3D Aislada (Tablero vs Minijuego):**
+   - Se eliminó el posicionamiento de minijuegos flotando en el cielo (`Y = 28`) sobre el tablero.
+   - Ahora existen **dos escenas Three.js 100% aisladas**:
+     - `boardScene` + `boardCamera`: Controlan el tablero, dados, casillas y decoraciones de los mundos.
+     - `minigameScene` + `minigameCamera`: Instanciada en `msn/party/js/minigames3d.js` a nivel de suelo `(0, 0, 0)` con sus propios modelos de Pinchi y Chimpi e iluminación suave independiente.
+   - En el bucle de renderizado de `game.js`, se renderiza una u otra escena según `gameState.mode === 'minigame' | 'free_minigame'`. Al terminar el minijuego, la cámara y el estado regresan de inmediato y limpiamente al mundo del tablero sin alterar coordenadas ni cámaras.
+8. **Estética Visual Suave y Mate (Sin Brillos Plásticos):**
+   - Eliminados todos los brillos especulares altos, reflejos plásticos (`roughness < 0.65`, `metalness > 0.1`) y halos/auras deslumbrantes.
+   - Pinchi 🐧, Chimpi 🐷, los 8 minijuegos, la plataforma, dados, trofeos y los 3 mundos tienen un acabado mate suave aterciopelado (`roughness: 0.88 - 0.92`, `metalness: 0`), garantizando visibilidad nítida y agradable en pantallas móviles OLED y LCD.
+9. **Corrección de Físicas en Minijuegos:**
+   - **`hot-gift.js` (Regalo Explosivo):** Eliminada la aceleración exponencial ilimitada (`vx *= 1.02`), incorporada contención vectorial radial estricta (`r <= 4.4`) y anclaje fiable de la bomba sobre la cabeza del portador.
+   - **`hexagong.js` (El Suelo se Rompe):** Corregido el fallo de gravedad: `minigames3d.js` ahora integra la coordenada vertical `y` (`p.y`), se aplica gravedad constante (`p.vy -= 18 * dt`) al desaparecer la baldosa y se detecta la caída al vacío por debajo de `-3.5`, descalificando al jugador correctamente.
+10. **Suite de Verificación Automatizada y Anti-Regresión (`msn/party/tests/verify_party.js`):**
+    - Script autónomo en Node.js puro (cero dependencias npm) ejecutable mediante:
+      ```bash
+      node msn/party/tests/verify_party.js
+      ```
+    - Ejecuta automáticamente 105 aserciones críticas organizadas en 7 bloques:
+      1. Sintaxis y parsing válido en los 15 archivos JS de Party 3D.
+      2. Inclusión íntegra en `index.html` y precaché en `sw.js` (PWA offline).
+      3. Verificación de materiales mate sin reflejos en todo el catálogo.
+      4. Simulación física y caída al vacío de `hexagong.js`.
+      5. Simulación de 600 frames sin desborde de límites ni NaNs en `hot-gift.js`.
+      6. Aislamiento arquitectónico de las dos escenas 3D (Tablero vs Minijuegos).
+      7. Selector de 3 minijuegos, barajado Fisher-Yates, desempates y opción sorpresa.
+      8. Interacción táctil sin retardo, botones interactivos nativos y arranque sin bloqueos de red.
+11. **Modo Oculto / Desbloqueo Dev (10 toques o `?dev=1`):**
+    - En producción, la tarjeta aparece discreta con candado: `🔒 Próximamente: Nueva Sorpresa de Cumpleaños (Zona en preparación para el gran día... 🚧)`.
+    - Al pulsarla 10 veces seguidas (o entrar con `?dev=1` / `?party=1` en la URL), se desbloquea en la sesión (`sessionStorage`), suena un acorde triunfal y muestra la tarjeta dorada oficial permitiendo jugar y enviar invitaciones Online.
+12. **Garantía de Arranque Inmediato y Eventos Táctiles Móviles (v52):**
+    - **Tarjetas como `<button>` Nativos:** Las tarjetas de votación (`.mg-vote-card`) son botones nativos con `touch-action: manipulation` y `pointer-events: none` en todos sus hijos, eliminando cualquier pérdida de eventos táctiles en móviles iOS/Android.
+    - **Desbloqueo de Red en 1 Jugador:** La espera de voto en red se circunscribe exclusivamente a partidas de 2 jugadores online reales (`gameState.isTwoPlayer && gameState.isOnline`). En modo individual contra la IA, el arranque es inmediato tras la pulsación (180 ms).
+    - **Temporizador de Rescate:** En partidas online se añade un temporizador de seguridad de 2.5s para que, si el móvil rival se desconecta o no vota, el juego continúe sin dejar la partida colgada.
+    - **Salón de Minijuegos Libres Directo:** En el menú de minijuegos libres, pulsar cualquier título inicia la sesión 3D de inmediato sin requerir modales de confirmación intermedias.
+    - **Service Worker v56 y Cache-Busting:** Actualizado a `v56` (`msn-pinchi-v56`) con estrategia *Network-First* con *fallback offline* para recursos de Party 3D y sufijos `?v=56` en `index.html`.
+13. **Fix Crítico en Selector de Minijuegos y Validación `PartyAudio` (v53):**
+    - Se corrigió una excepción `TypeError: window.PartyAudio.playDiceRoll is not a function` en `handleCardSelection()` (`msn/party/js/game.js`), la cual abortaba la ejecución justo tras el primer clic e impedía abrir cualquier minijuego elegido.
+    - Se sustituyó por `playClick()` protegido con `try / catch`, y además se añadió `playDiceRoll` a `msn/party/js/audio.js` por compatibilidad.
+    - Se añadió el bloque de verificación `[9/9] INTEGRIDAD DE MÉTODOS PartyAudio` en `msn/party/tests/verify_party.js` que analiza estáticamente todos los módulos JS para asegurar que cada llamada `PartyAudio.<metodo>()` existe en `audio.js`.
+14. **Cuenta Atrás, Resumen de Resultados y Ritmo Familiar (v54):**
+    - **Cuenta Atrás `3 → 2 → 1 → ¡YA!`:** Al iniciar cualquier minijuego (`msn/party/js/minigames3d.js`), la física y el cronómetro esperan pausados 3 segundos mientras `#mgCountdownOverlay` muestra el título, una pista rápida y la cuenta atrás sonora.
+    - **Modal de Resumen de Resultados (`#minigameSummaryModal`):** Al finalizar cualquier minijuego, se muestra una pantalla clara con ganador, puntuaciones de Pinchi 🐧 vs Chimpi 🐷, monedas ganadas, marcador de la fiesta y botón explícito de **Continuar** (y **Jugar Otra Vez** en modo libre).
+    - **Ritmo del Tablero más Legible:** `showBanner()` garantiza al menos 2.1s de lectura cómoda en avisos y permite tocar el banner para saltarlo manualmente.
+15. **Comentaristas / Speakers en Directo con Voz Real en Español (v55–v56):**
+    - Creado `msn/party/js/speakers.js` (`window.PartySpeakers`) con dos presentadores carismáticos (**Don Nosti 📺** y **Chispita ✨**) que narran y comentan en tiempo real los momentos clave de la partida (inicio, tiradas altas/bajas, estrellas, trampas, duelos, últimos turnos, minijuegos y podio).
+    - Implementada locución real en español mediante **Web Speech API (`window.speechSynthesis`)** con limpieza de emojis, voces/tonos diferenciados por personaje (`pitch`/`rate`) y cancelación automática al silenciar (`PartyAudio.toggle()`), manteniendo `playSpeakerVoice` como fallback en navegadores sin soporte.

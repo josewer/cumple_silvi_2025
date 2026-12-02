@@ -1,12 +1,12 @@
 // ============================================================================
-// CHIMPI & PINCHI PARTY 3D - MODELOS 3D PROCEDURALES (THREE.JS)
+// CHIMPI & PINCHI PARTY 3D - MODELOS 3D PROCEDURALES (ACABADO MATE SUAVE)
 // ============================================================================
 
 (function () {
   var PartyModels = {};
 
   // --------------------------------------------------------------------------
-  // 1. PINCHI EL PINGÜINO 3D (🐧)
+  // 1. PINCHI EL PINGÜINO 3D (🐧) - ESTILO MATE
   // --------------------------------------------------------------------------
   PartyModels.createPinchi3D = function () {
     var root = new THREE.Group();
@@ -14,24 +14,26 @@
     root.add(bodyGroup);
 
     var blackMat = new THREE.MeshStandardMaterial({
-      color: 0x162032,
-      roughness: 0.35,
-      metalness: 0.1
+      color: 0x1e293b,
+      roughness: 0.9,
+      metalness: 0
     });
     var whiteMat = new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
-      roughness: 0.4,
-      metalness: 0.05
+      roughness: 0.9,
+      metalness: 0
     });
     var orangeMat = new THREE.MeshStandardMaterial({
-      color: 0xff8c00,
-      roughness: 0.3
+      color: 0xf97316,
+      roughness: 0.88,
+      metalness: 0
     });
     var scarfMat = new THREE.MeshStandardMaterial({
-      color: 0x00b4d8,
-      roughness: 0.4
+      color: 0x0284c7,
+      roughness: 0.9,
+      metalness: 0
     });
-    var cheekMat = new THREE.MeshBasicMaterial({ color: 0xff85a1 });
+    var cheekMat = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
 
     // Torso ovoide
     var torsoGeo = new THREE.SphereGeometry(0.62, 24, 20);
@@ -62,12 +64,10 @@
     face.position.set(0, 1.56, 0.22);
     bodyGroup.add(face);
 
-    // Ojos expresivos con brillo
+    // Ojos mates expresivos
     var eyeWhiteGeo = new THREE.SphereGeometry(0.11, 14, 14);
     var pupilGeo = new THREE.SphereGeometry(0.065, 12, 12);
-    var shineGeo = new THREE.SphereGeometry(0.028, 8, 8);
-    var pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
-    var shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    var pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
 
     [-1, 1].forEach(function (side) {
       var eyeW = new THREE.Mesh(eyeWhiteGeo, whiteMat);
@@ -78,10 +78,6 @@
       pupil.position.set(side * 0.18, 1.66, 0.49);
       bodyGroup.add(pupil);
 
-      var shine = new THREE.Mesh(shineGeo, shineMat);
-      shine.position.set(side * 0.16, 1.69, 0.54);
-      bodyGroup.add(shine);
-
       // Mofletes rosados
       var cheekGeo = new THREE.SphereGeometry(0.075, 10, 10);
       cheekGeo.scale(1.2, 0.7, 0.5);
@@ -90,14 +86,14 @@
       bodyGroup.add(cheek);
     });
 
-    // Pico naranja
+    // Pico naranja mate
     var beakGeo = new THREE.ConeGeometry(0.14, 0.34, 14);
     beakGeo.rotateX(Math.PI / 2);
     var beak = new THREE.Mesh(beakGeo, orangeMat);
     beak.position.set(0, 1.54, 0.58);
     bodyGroup.add(beak);
 
-    // Bufanda celeste MSN
+    // Bufanda celeste mate
     var scarfTorus = new THREE.TorusGeometry(0.43, 0.09, 12, 24);
     scarfTorus.rotateX(Math.PI / 2);
     var scarf = new THREE.Mesh(scarfTorus, scarfMat);
@@ -109,16 +105,16 @@
     scarfTail.rotation.z = -0.2;
     bodyGroup.add(scarfTail);
 
-    // Sombrerito de fiesta / Corona de cumple
-    var hatMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.4, roughness: 0.2 });
+    // Gorrito de fiesta mate
+    var hatMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.9, metalness: 0 });
     var hat = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.38, 12), hatMat);
     hat.position.set(0, 2.18, 0);
     bodyGroup.add(hat);
-    var pompom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: 0xff007f }));
+    var pompom = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 10), new THREE.MeshBasicMaterial({ color: 0xec4899 }));
     pompom.position.set(0, 2.38, 0);
     bodyGroup.add(pompom);
 
-    // Aletas animables
+    // Aletas
     var wingGeo = new THREE.SphereGeometry(0.22, 14, 12);
     wingGeo.scale(0.45, 1.65, 0.75);
 
@@ -138,7 +134,7 @@
     rightWingPivot.add(rightWing);
     bodyGroup.add(rightWingPivot);
 
-    // Patitas naranjas
+    // Patitas
     var footGeo = new THREE.BoxGeometry(0.26, 0.12, 0.42);
     var leftFoot = new THREE.Mesh(footGeo, orangeMat);
     leftFoot.position.set(-0.24, 0.08, 0.14);
@@ -148,19 +144,6 @@
     rightFoot.position.set(0.24, 0.08, 0.14);
     bodyGroup.add(rightFoot);
 
-    // Anillo luminoso en la base
-    var ringGeo = new THREE.RingGeometry(0.62, 0.78, 28);
-    ringGeo.rotateX(-Math.PI / 2);
-    var ringMat = new THREE.MeshBasicMaterial({
-      color: 0x00e5ff,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.75
-    });
-    var auraRing = new THREE.Mesh(ringGeo, ringMat);
-    auraRing.position.y = 0.03;
-    root.add(auraRing);
-
     root.userData = {
       type: 'pinchi',
       bodyGroup: bodyGroup,
@@ -168,7 +151,6 @@
       rightWing: rightWingPivot,
       leftFoot: leftFoot,
       rightFoot: rightFoot,
-      auraRing: auraRing,
       animPhase: Math.random() * Math.PI * 2
     };
 
@@ -176,7 +158,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 2. CHIMPI EL CERDITO 3D (🐷)
+  // 2. CHIMPI EL CERDITO 3D (🐷) - ESTILO MATE
   // --------------------------------------------------------------------------
   PartyModels.createChimpi3D = function () {
     var root = new THREE.Group();
@@ -184,19 +166,20 @@
     root.add(bodyGroup);
 
     var pinkMat = new THREE.MeshStandardMaterial({
-      color: 0xff8fab,
-      roughness: 0.38,
-      metalness: 0.05
+      color: 0xf472b6,
+      roughness: 0.9,
+      metalness: 0
     });
     var snoutMat = new THREE.MeshStandardMaterial({
-      color: 0xff5d8f,
-      roughness: 0.32
+      color: 0xdb2777,
+      roughness: 0.88,
+      metalness: 0
     });
-    var darkMat = new THREE.MeshBasicMaterial({ color: 0x2b0918 });
+    var darkMat = new THREE.MeshBasicMaterial({ color: 0x47182b });
     var whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    var bowMat = new THREE.MeshStandardMaterial({ color: 0xffd700, roughness: 0.25, metalness: 0.3 });
+    var bowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.9, metalness: 0 });
 
-    // Cuerpo rechoncho rosado
+    // Cuerpo rechoncho rosado mate
     var torsoGeo = new THREE.SphereGeometry(0.66, 24, 20);
     torsoGeo.scale(1.06, 1.05, 0.98);
     var torso = new THREE.Mesh(torsoGeo, pinkMat);
@@ -204,7 +187,7 @@
     torso.castShadow = true;
     bodyGroup.add(torso);
 
-    // Cabeza redonda adorable
+    // Cabeza redonda
     var headGeo = new THREE.SphereGeometry(0.55, 24, 20);
     headGeo.scale(1.06, 0.98, 1.0);
     var head = new THREE.Mesh(headGeo, pinkMat);
@@ -212,7 +195,7 @@
     head.castShadow = true;
     bodyGroup.add(head);
 
-    // Hocico 3D icónico de cerdito
+    // Hocico 3D
     var snoutGeo = new THREE.CylinderGeometry(0.24, 0.26, 0.22, 20);
     snoutGeo.rotateX(Math.PI / 2);
     snoutGeo.scale(1.22, 0.9, 1);
@@ -220,7 +203,7 @@
     snout.position.set(0, 1.46, 0.54);
     bodyGroup.add(snout);
 
-    // Orificios del hocico
+    // Orificios
     var nostrilGeo = new THREE.SphereGeometry(0.055, 10, 10);
     [-1, 1].forEach(function (side) {
       var nostril = new THREE.Mesh(nostrilGeo, darkMat);
@@ -228,10 +211,9 @@
       bodyGroup.add(nostril);
     });
 
-    // Ojos expresivos
+    // Ojos
     var eyeWhiteGeo = new THREE.SphereGeometry(0.11, 14, 14);
     var pupilGeo = new THREE.SphereGeometry(0.065, 12, 12);
-    var shineGeo = new THREE.SphereGeometry(0.028, 8, 8);
 
     [-1, 1].forEach(function (side) {
       var eyeW = new THREE.Mesh(eyeWhiteGeo, whiteMat);
@@ -241,13 +223,9 @@
       var pupil = new THREE.Mesh(pupilGeo, darkMat);
       pupil.position.set(side * 0.22, 1.68, 0.51);
       bodyGroup.add(pupil);
-
-      var shine = new THREE.Mesh(shineGeo, whiteMat);
-      shine.position.set(side * 0.2, 1.71, 0.56);
-      bodyGroup.add(shine);
     });
 
-    // Orejitas de cerdito en la parte superior
+    // Orejitas
     var earGeo = new THREE.ConeGeometry(0.19, 0.34, 12);
     var leftEar = new THREE.Mesh(earGeo, snoutMat);
     leftEar.position.set(-0.36, 1.98, 0.08);
@@ -259,63 +237,54 @@
     rightEar.rotation.set(0.2, 0, -0.45);
     bodyGroup.add(rightEar);
 
-    // Pajarita dorada de fiesta
-    var bowCenter = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), bowMat);
-    bowCenter.position.set(0, 1.15, 0.56);
+    // Pajarita amarilla mate
+    var bowCenter = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), bowMat);
+    bowCenter.position.set(0, 1.15, 0.54);
     bodyGroup.add(bowCenter);
 
     [-1, 1].forEach(function (side) {
-      var bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 10), bowMat);
-      bowWing.rotation.z = side * (Math.PI / 2);
-      bowWing.position.set(side * 0.13, 1.15, 0.56);
+      var bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 10), bowMat);
+      bowWing.rotation.z = side * Math.PI / 2;
+      bowWing.position.set(side * 0.18, 1.15, 0.52);
       bodyGroup.add(bowWing);
     });
 
     // Bracitos
-    var armGeo = new THREE.SphereGeometry(0.18, 12, 12);
-    armGeo.scale(0.65, 1.35, 0.65);
+    var armGeo = new THREE.SphereGeometry(0.18, 12, 10);
+    armGeo.scale(0.8, 1.4, 0.8);
 
     var leftArm = new THREE.Group();
-    leftArm.position.set(-0.62, 0.96, 0.08);
-    var lArmMesh = new THREE.Mesh(armGeo, pinkMat);
-    lArmMesh.rotation.z = 0.4;
-    leftArm.add(lArmMesh);
+    leftArm.position.set(-0.62, 0.95, 0.05);
+    var lMesh = new THREE.Mesh(armGeo, pinkMat);
+    lMesh.rotation.z = 0.35;
+    leftArm.add(lMesh);
     bodyGroup.add(leftArm);
 
     var rightArm = new THREE.Group();
-    rightArm.position.set(0.62, 0.96, 0.08);
-    var rArmMesh = new THREE.Mesh(armGeo, pinkMat);
-    rArmMesh.rotation.z = -0.4;
-    rightArm.add(rArmMesh);
+    rightArm.position.set(0.62, 0.95, 0.05);
+    var rMesh = new THREE.Mesh(armGeo, pinkMat);
+    rMesh.rotation.z = -0.35;
+    rightArm.add(rMesh);
     bodyGroup.add(rightArm);
 
-    // Colita rizada en la espalda
-    var tailTorus = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 10, 18), snoutMat);
-    tailTorus.position.set(0, 0.68, -0.66);
-    bodyGroup.add(tailTorus);
+    // Patitas
+    var footGeo = new THREE.CylinderGeometry(0.16, 0.2, 0.22, 12);
+    var hoofMat = new THREE.MeshStandardMaterial({ color: 0x9d174d, roughness: 0.9, metalness: 0 });
 
-    // Pezuñas / Patitas
-    var legGeo = new THREE.CylinderGeometry(0.15, 0.13, 0.28, 12);
-    var leftFoot = new THREE.Mesh(legGeo, snoutMat);
-    leftFoot.position.set(-0.26, 0.14, 0.08);
+    var leftFoot = new THREE.Mesh(footGeo, hoofMat);
+    leftFoot.position.set(-0.28, 0.11, 0.08);
     bodyGroup.add(leftFoot);
 
-    var rightFoot = new THREE.Mesh(legGeo, snoutMat);
-    rightFoot.position.set(0.26, 0.14, 0.08);
+    var rightFoot = new THREE.Mesh(footGeo, hoofMat);
+    rightFoot.position.set(0.28, 0.11, 0.08);
     bodyGroup.add(rightFoot);
 
-    // Anillo luminoso en la base
-    var ringGeo = new THREE.RingGeometry(0.62, 0.78, 28);
-    ringGeo.rotateX(-Math.PI / 2);
-    var ringMat = new THREE.MeshBasicMaterial({
-      color: 0xff66b2,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.75
-    });
-    var auraRing = new THREE.Mesh(ringGeo, ringMat);
-    auraRing.position.y = 0.03;
-    root.add(auraRing);
+    // Colita rizada
+    var tailGeo = new THREE.TorusGeometry(0.14, 0.05, 8, 16, Math.PI * 1.5);
+    var tail = new THREE.Mesh(tailGeo, snoutMat);
+    tail.position.set(0, 0.65, -0.68);
+    tail.rotation.x = Math.PI / 4;
+    bodyGroup.add(tail);
 
     root.userData = {
       type: 'chimpi',
@@ -324,7 +293,6 @@
       rightWing: rightArm,
       leftFoot: leftFoot,
       rightFoot: rightFoot,
-      auraRing: auraRing,
       animPhase: Math.random() * Math.PI * 2
     };
 
@@ -332,7 +300,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 3. DADO 3D CON CARAS DINÁMICAS EN CANVAS
+  // 3. DADO 3D MATE
   // --------------------------------------------------------------------------
   function makeDiceFaceTexture(label, bgColor, borderColor, textColor) {
     var canvas = document.createElement('canvas');
@@ -340,29 +308,25 @@
     canvas.height = 256;
     var ctx = canvas.getContext('2d');
 
-    // Fondo
+    // Fondo plano mate
     ctx.fillStyle = bgColor || '#ffffff';
     ctx.fillRect(0, 0, 256, 256);
 
-    // Marco redondeado brillante
-    ctx.strokeStyle = borderColor || '#ff9900';
-    ctx.lineWidth = 22;
-    ctx.strokeRect(11, 11, 234, 234);
+    // Borde suave
+    ctx.strokeStyle = borderColor || '#f97316';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(9, 9, 238, 238);
 
-    // Brillo interior
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(22, 22, 212, 95);
-
-    // Número grande estilo Mario Party
+    // Número grande claro sin brillos
     ctx.font = '900 138px "Trebuchet MS", "Arial Black", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = '#1b0a00';
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#1e293b';
     ctx.strokeText(String(label), 128, 136);
 
-    ctx.fillStyle = textColor || '#ffe600';
+    ctx.fillStyle = textColor || '#facc15';
     ctx.fillText(String(label), 128, 136);
 
     var tex = new THREE.CanvasTexture(canvas);
@@ -375,9 +339,9 @@
     var faces = [1, 2, 3, 4, 5, 6];
     var materials = faces.map(function (n) {
       return new THREE.MeshStandardMaterial({
-        map: makeDiceFaceTexture(n, '#fff8e7', '#ff8800', '#ff2a00'),
-        roughness: 0.25,
-        metalness: 0.1
+        map: makeDiceFaceTexture(n, '#fffbeb', '#f97316', '#dc2626'),
+        roughness: 0.9,
+        metalness: 0
       });
     });
 
@@ -389,21 +353,17 @@
     group.userData = {
       cube: cube,
       setDisplayedNumber: function (num, theme) {
-        var bg = '#fff8e7';
-        var border = '#ff8800';
-        var txt = '#ff2a00';
+        var bg = '#fffbeb';
+        var border = '#f97316';
+        var txt = '#dc2626';
         if (theme === 'ice') {
-          bg = '#e0f7fa';
-          border = '#00b4d8';
-          txt = '#00509d';
-        } else if (theme === 'acorn') {
-          bg = '#fff3cd';
-          border = '#d97706';
-          txt = '#78350f';
+          bg = '#f0f9ff';
+          border = '#0284c7';
+          txt = '#0369a1';
         } else if (theme === 'gold') {
-          bg = '#fef08a';
+          bg = '#fefce8';
           border = '#eab308';
-          txt = '#a16207';
+          txt = '#854d0e';
         }
         var tex = makeDiceFaceTexture(num, bg, border, txt);
         for (var i = 0; i < 6; i++) {
@@ -417,12 +377,11 @@
   };
 
   // --------------------------------------------------------------------------
-  // 4. SUPER ESTRELLA DORADA 3D (⭐)
+  // 4. SUPER ESTRELLA DORADA MATE (⭐)
   // --------------------------------------------------------------------------
   PartyModels.createStarTrophy3D = function () {
     var group = new THREE.Group();
 
-    // Crear forma de estrella de 5 puntas extruida
     var starShape = new THREE.Shape();
     var outerR = 0.72;
     var innerR = 0.34;
@@ -440,53 +399,40 @@
     var extrudeSettings = {
       depth: 0.24,
       bevelEnabled: true,
-      bevelSegments: 3,
+      bevelSegments: 2,
       steps: 1,
-      bevelSize: 0.08,
-      bevelThickness: 0.08
+      bevelSize: 0.06,
+      bevelThickness: 0.06
     };
 
     var starGeo = new THREE.ExtrudeGeometry(starShape, extrudeSettings);
     starGeo.center();
 
     var starMat = new THREE.MeshStandardMaterial({
-      color: 0xffea00,
-      emissive: 0xff9900,
-      emissiveIntensity: 0.35,
-      roughness: 0.2,
-      metalness: 0.55
+      color: 0xfacc15,
+      roughness: 0.88,
+      metalness: 0
     });
 
     var starMesh = new THREE.Mesh(starGeo, starMat);
     starMesh.castShadow = true;
     group.add(starMesh);
 
-    // Ojitos clásicos de Super Estrella Mario Party
+    // Ojitos
     var eyeGeo = new THREE.SphereGeometry(0.06, 10, 10);
     eyeGeo.scale(0.8, 1.5, 0.5);
-    var eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1a1a });
+    var eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
     [-1, 1].forEach(function (side) {
       var eye = new THREE.Mesh(eyeGeo, eyeMat);
       eye.position.set(side * 0.14, 0.05, 0.21);
       group.add(eye);
     });
 
-    // Halo mágico alrededor
-    var haloGeo = new THREE.RingGeometry(0.85, 0.98, 32);
-    var haloMat = new THREE.MeshBasicMaterial({
-      color: 0xfff3b0,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.6
-    });
-    var halo = new THREE.Mesh(haloGeo, haloMat);
-    group.add(halo);
-
     return group;
   };
 
   // --------------------------------------------------------------------------
-  // 5. ANIMACIÓN CONTINUA DE PERSONAJES EN CADA FRAME
+  // 5. ANIMACIÓN CONTINUA DE PERSONAJES
   // --------------------------------------------------------------------------
   PartyModels.updateCharacterIdle = function (charGroup, dt, isMoving) {
     if (!charGroup || !charGroup.userData) return;
@@ -504,12 +450,7 @@
       u.leftWing.rotation.z = flap;
       u.rightWing.rotation.z = -flap;
     }
-    if (u.auraRing) {
-      var pulse = 1 + Math.sin(u.animPhase * 0.8) * 0.07;
-      u.auraRing.scale.set(pulse, pulse, 1);
-    }
   };
 
   window.PartyModels = PartyModels;
 })();
-

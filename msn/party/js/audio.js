@@ -54,7 +54,11 @@
     },
     toggle: function () {
       soundEnabled = !soundEnabled;
-      if (soundEnabled) this.playClick();
+      if (soundEnabled) {
+        this.playClick();
+      } else if (typeof window !== 'undefined' && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
       return soundEnabled;
     },
     playClick: function () {
@@ -130,6 +134,64 @@
       } else {
         vibrate(25);
         playNote(440, 'sine', 0.15, 0, 0.2);
+      }
+    },
+    playEmotePio: function () {
+      vibrate(25);
+      playNote(1200, 'sine', 0.08, 0, 0.22);
+      playNote(1600, 'sine', 0.14, 0.06, 0.25);
+    },
+    playEmoteOink: function () {
+      vibrate(35);
+      playNote(180, 'sawtooth', 0.12, 0, 0.25);
+      playNote(140, 'sawtooth', 0.16, 0.1, 0.28);
+    },
+    playEmoteLaugh: function () {
+      vibrate([15, 20, 15, 20]);
+      [600, 750, 600, 800].forEach(function (f, i) {
+        playNote(f, 'triangle', 0.08, i * 0.08, 0.2);
+      });
+    },
+    playEmoteNoo: function () {
+      vibrate([40, 50]);
+      playNote(450, 'sawtooth', 0.18, 0, 0.2);
+      playNote(300, 'sawtooth', 0.3, 0.15, 0.22);
+    },
+    playRocketFly: function () {
+      vibrate([20, 30, 40, 60]);
+      for (var i = 0; i < 6; i++) {
+        playNote(200 + i * 150, 'sine', 0.1, i * 0.08, 0.18);
+      }
+    },
+    playTrapTrigger: function () {
+      vibrate([80, 50, 100]);
+      playNote(220, 'sawtooth', 0.25, 0, 0.3);
+      playNote(150, 'square', 0.35, 0.12, 0.25);
+    },
+    playRouletteTick: function () {
+      playNote(850 + Math.random() * 200, 'triangle', 0.035, 0, 0.12);
+    },
+    playDiceRoll: function () {
+      this.playDiceTick();
+    },
+    playDuelClash: function () {
+      vibrate([60, 40, 90]);
+      playNote(520, 'sawtooth', 0.2, 0, 0.25);
+      playNote(260, 'square', 0.3, 0.08, 0.28);
+    },
+    playChestOpen: function () {
+      vibrate([30, 30, 40, 40, 100]);
+      [523, 659, 784, 1046, 1318].forEach(function (f, i) {
+        playNote(f, 'sine', 0.2, i * 0.09, 0.24);
+      });
+    },
+    playSpeakerVoice: function (speakerId) {
+      var isChispita = speakerId === 'chispita';
+      var baseFreq = isChispita ? 620 : 290;
+      var wave = isChispita ? 'sine' : 'triangle';
+      for (var i = 0; i < 4; i++) {
+        var jitter = (Math.random() - 0.35) * (isChispita ? 160 : 90);
+        playNote(baseFreq + jitter, wave, 0.055, i * 0.065, 0.09);
       }
     }
   };

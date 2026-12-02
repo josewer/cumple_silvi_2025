@@ -362,8 +362,7 @@ var MSN_GAMES_CATALOG = [
     title: 'Jeroglífico MSN',
     desc: 'Adivina canciones y frases con emojis retro 😎',
     icon: '😎',
-    fn: 'openRebusGame',
-    hidden: true
+    fn: 'openRebusGame'
   },
   {
     id: 'airhockey',
@@ -377,8 +376,7 @@ var MSN_GAMES_CATALOG = [
     title: 'Ruleta de Pareja',
     desc: 'Gira y sella vales y compromisos en el chat 🎡',
     icon: '🎡',
-    fn: 'openSharedWheelGame',
-    hidden: true
+    fn: 'openSharedWheelGame'
   },
   {
     id: 'worms',

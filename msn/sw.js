@@ -1,5 +1,5 @@
-// Service Worker v47 - Chimpi & Pinchi Party 3D Online 2 Móviles + Catálogo de juegos MSN
-const CACHE_NAME = 'msn-pinchi-v47';
+// Service Worker v58 - Chimpi & Pinchi Party 3D Deluxe (Ruleta Millennial: Escapada en 1ª tirada)
+const CACHE_NAME = 'msn-pinchi-v58';
 
 const CORE_ASSETS = [
   './',
@@ -12,9 +12,21 @@ const CORE_ASSETS = [
   './party/css/party.css',
   './party/js/libs/three.min.js',
   './party/js/audio.js',
+  './party/js/speakers.js',
   './party/js/models.js',
+  './party/js/worlds/island.js',
+  './party/js/worlds/chocolate.js',
+  './party/js/worlds/msn.js',
   './party/js/board.js',
   './party/js/minigames3d.js',
+  './party/js/minigames/sumo.js',
+  './party/js/minigames/avalanche.js',
+  './party/js/minigames/cakes.js',
+  './party/js/minigames/hexagong.js',
+  './party/js/minigames/hot-gift.js',
+  './party/js/minigames/snowball-shoot.js',
+  './party/js/minigames/bridge-memory.js',
+  './party/js/minigames/pose-photo.js',
   './party/js/game.js',
   // Módulos de minijuegos MSN
   './games/penguin.js',
@@ -229,6 +241,28 @@ self.addEventListener('fetch', event => {
   }
 
   // C) RESTO DE ASSETS (Imágenes, scripts JS, estilos CSS, fuentes)
+  // Para scripts y estilos de Party 3D, usamos Network-First con Fallback a Caché para aplicar cambios al instante
+  const isPartyAsset = url.pathname.includes('/party/');
+  if (isPartyAsset) {
+    event.respondWith(
+      fetch(request)
+        .then(networkResponse => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then(c => c.put(request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request, { ignoreSearch: true })
+                      || await caches.match(url.pathname, { ignoreSearch: true });
+          if (cached) return cached;
+          return new Response('', { status: 404, statusText: 'Offline asset not cached' });
+        })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then(cachedResponse => {
       if (cachedResponse) {
