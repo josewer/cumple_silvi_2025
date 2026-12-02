@@ -1,5 +1,5 @@
-// Service Worker v58 - Chimpi & Pinchi Party 3D Deluxe (Ruleta Millennial: Escapada en 1ª tirada)
-const CACHE_NAME = 'msn-pinchi-v58';
+// Service Worker v62 - Chimpi & Pinchi Party 3D Deluxe (Ruleta con 10 premios sin diamante)
+const CACHE_NAME = 'msn-pinchi-v62';
 
 const CORE_ASSETS = [
   './',
