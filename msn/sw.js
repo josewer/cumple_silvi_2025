@@ -1,5 +1,5 @@
-// Service Worker v62 - Chimpi & Pinchi Party 3D Deluxe (Ruleta con 10 premios sin diamante)
-const CACHE_NAME = 'msn-pinchi-v62';
+// Service Worker v63 - Chimpi & Pinchi Party 3D Deluxe (Flota Hundida 8x8 + Torpedo en Cruz)
+const CACHE_NAME = 'msn-pinchi-v63';
 
 const CORE_ASSETS = [
   './',
