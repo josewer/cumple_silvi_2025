@@ -1,5 +1,5 @@
-// Service Worker v63 - Chimpi & Pinchi Party 3D Deluxe (Flota Hundida 8x8 + Torpedo en Cruz)
-const CACHE_NAME = 'msn-pinchi-v63';
+// Service Worker v66 - Chimpi & Pinchi Party 3D Deluxe (Super Torpedo pasa turno tras lanzarlo)
+const CACHE_NAME = 'msn-pinchi-v66';
 
 const CORE_ASSETS = [
   './',

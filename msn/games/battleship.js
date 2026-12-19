@@ -3,13 +3,14 @@
 // =============================================================================
 
 (function () {
-  const BOARD_SIZE = 8; // 8x8 = 64 casillas para partidas más estratégicas y largas
-  const ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-  const COLS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+  const BOARD_SIZE = 10; // 10x10 = 100 casillas clásicas con diseño táctil adaptable
+  const ROWS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+  const COLS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 
   const SHIPS_SPEC = [
     { id: 'carrier', name: 'Portaaviones Real', size: 4, icon: '🛩️' },
     { id: 'flagship', name: 'Acorazado Insignia', size: 3, icon: '🚢' },
+    { id: 'destroyer', name: 'Destructor Polar', size: 3, icon: '⛴️' },
     { id: 'cruiser', name: 'Fragata Veloz', size: 2, icon: '🛥️' },
     { id: 'patrol', name: 'Lancha Guardacostas', size: 2, icon: '🚤' },
     { id: 'sub', name: 'Submarino Espía', size: 1, icon: '⚓' }
@@ -89,23 +90,35 @@
   }
 
   function getFallbackSafeFleet() {
-    // Configuración determinista de emergencia 8x8 garantizada con colchón de agua total
+    // Configuración determinista de emergencia 10x10 garantizada con colchón de agua total
     const board = Array(BOARD_SIZE * BOARD_SIZE).fill(null);
     const ships = [
       { id: 'carrier', name: 'Portaaviones Real', size: 4, icon: '🛩️', cells: [0, 1, 2, 3], hits: [] },
-      { id: 'flagship', name: 'Acorazado Insignia', size: 3, icon: '🚢', cells: [7, 15, 23], hits: [] },
-      { id: 'cruiser', name: 'Fragata Veloz', size: 2, icon: '🛥️', cells: [25, 26], hits: [] },
-      { id: 'patrol', name: 'Lancha Guardacostas', size: 2, icon: '🚤', cells: [44, 52], hits: [] },
-      { id: 'sub', name: 'Submarino Espía', size: 1, icon: '⚓', cells: [62], hits: [] }
+      { id: 'flagship', name: 'Acorazado Insignia', size: 3, icon: '🚢', cells: [9, 19, 29], hits: [] },
+      { id: 'destroyer', name: 'Destructor Polar', size: 3, icon: '⛴️', cells: [31, 32, 33], hits: [] },
+      { id: 'cruiser', name: 'Fragata Veloz', size: 2, icon: '🛥️', cells: [55, 56], hits: [] },
+      { id: 'patrol', name: 'Lancha Guardacostas', size: 2, icon: '🚤', cells: [71, 81], hits: [] },
+      { id: 'sub', name: 'Submarino Espía', size: 1, icon: '⚓', cells: [98], hits: [] }
     ];
     ships.forEach(s => s.cells.forEach(idx => (board[idx] = s.id)));
-    return { board, ships };
+    return { board, ships, mineIdx: 63 };
+  }
+
+  function pickSeaMineCell(board) {
+    const emptyCells = [];
+    for (let i = 0; i < board.length; i++) {
+      if (board[i] === null) emptyCells.push(i);
+    }
+    return emptyCells.length ? emptyCells[Math.floor(Math.random() * emptyCells.length)] : -1;
   }
 
   function generateRandomFleet() {
     for (let attempt = 0; attempt < 300; attempt++) {
       const fleet = tryGenerateRandomFleet();
-      if (fleet) return fleet;
+      if (fleet) {
+        fleet.mineIdx = pickSeaMineCell(fleet.board);
+        return fleet;
+      }
     }
     return getFallbackSafeFleet();
   }
@@ -171,13 +184,16 @@
 
     if (modal) {
       var win = modal.querySelector('.game-window');
-      if (win) win.style.maxWidth = '400px';
+      if (win) {
+        win.style.maxWidth = '440px';
+        win.style.width = '96vw';
+      }
     }
     if (content) {
-      content.style.padding = '10px 12px';
-      content.style.gap = '6px';
+      content.style.padding = '8px 8px';
+      content.style.gap = '4px';
       content.style.overflowY = 'auto';
-      content.style.maxHeight = '86vh';
+      content.style.maxHeight = '88vh';
     }
 
     const isLive = !forceSolo && !!(window._liveConnection && window._liveConnection.open);
@@ -203,9 +219,14 @@
     // defenseShotsReceived[idx]: null | 'water' | 'hit' | 'sunk'
     const defenseShotsReceived = Array(BOARD_SIZE * BOARD_SIZE).fill(null);
 
-    // Torpedo especial en cruz (1 por ronda/partida)
+    // Torpedo especial en cruz (1 por ronda) + Sonar Escáner 3x3 (1 inicial +1 si hundes el Submarino de 1 casilla)
     let crossTorpedoesLeft = 1;
     let crossModeActive = false;
+    let sonarUsesLeft = 1;
+    let sonarModeActive = false;
+    const sonarHints = {};
+    const enemySunkIds = new Set();
+    let defenseZoomed = false;
 
     // IA Offline (Chimpi el Cerdito)
     let aiFleet = isLive ? null : generateRandomFleet();
@@ -227,12 +248,30 @@
             50% { transform: scale(1.1); filter: drop-shadow(0 0 8px #ff1744); }
             100% { transform: scale(1); }
           }
+          @keyframes bs-board-shake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-4px, 3px); }
+            40% { transform: translate(4px, -3px); }
+            60% { transform: translate(-3px, -2px); }
+            80% { transform: translate(3px, 2px); }
+          }
+          @keyframes bs-cross-flash {
+            0% { background: #fef08a !important; transform: scale(1.18); box-shadow: 0 0 12px #f59e0b; }
+            60% { background: #f97316 !important; transform: scale(1.06); box-shadow: 0 0 8px #ef4444; }
+            100% { transform: scale(1); }
+          }
+          .bs-board-card.bs-shake {
+            animation: bs-board-shake 0.36s ease-in-out;
+          }
+          .bs-cell.cross-flash {
+            animation: bs-cross-flash 0.42s ease-out;
+          }
           .bs-container {
             display: flex;
             flex-direction: column;
             align-items: center;
             width: 100%;
-            max-width: 360px;
+            max-width: 420px;
             margin: 0 auto;
             color: #111;
             font-family: inherit;
@@ -270,12 +309,17 @@
             text-align: center;
             box-sizing: border-box;
             width: 100%;
-            max-width: 340px;
+            max-width: 400px;
           }
           .bs-board-card.bs-cross-armed {
             border-color: #ef4444;
             box-shadow: 0 0 12px rgba(239, 68, 68, 0.35);
             background: #fff5f5;
+          }
+          .bs-board-card.bs-sonar-armed {
+            border-color: #0284c7;
+            box-shadow: 0 0 12px rgba(2, 132, 199, 0.35);
+            background: #f0f9ff;
           }
           .bs-board-title {
             font-size: 11px;
@@ -285,79 +329,171 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 4px;
+            gap: 6px;
+          }
+          .bs-zoom-btn {
+            background: #e0f2fe;
+            border: 1px solid #7dd3fc;
+            border-radius: 6px;
+            padding: 1px 6px;
+            font-size: 10px;
+            cursor: pointer;
+            color: #0369a1;
+            font-weight: bold;
+          }
+          .bs-grid-wrap {
+            display: inline-grid;
+            grid-template-columns: 14px auto;
+            grid-template-rows: 13px auto;
+            gap: 2px;
+            margin: 0 auto;
+            align-items: center;
+          }
+          .bs-col-labels {
+            grid-column: 2;
+            grid-row: 1;
+            display: grid;
+            grid-template-columns: repeat(10, clamp(25px, 7.6vw, 31px));
+            gap: 2px;
+            font-size: 9px;
+            font-weight: bold;
+            color: #475569;
+            text-align: center;
+          }
+          .bs-row-labels {
+            grid-column: 1;
+            grid-row: 2;
+            display: grid;
+            grid-template-rows: repeat(10, clamp(25px, 7.6vw, 31px));
+            gap: 2px;
+            font-size: 9px;
+            font-weight: bold;
+            color: #475569;
+            align-items: center;
+            text-align: center;
           }
           .bs-grid {
+            grid-column: 2;
+            grid-row: 2;
             display: grid;
-            grid-template-columns: repeat(8, clamp(28px, 8.6vw, 35px));
-            grid-template-rows: repeat(8, clamp(28px, 8.6vw, 35px));
-            gap: 2.5px;
+            grid-template-columns: repeat(10, clamp(25px, 7.6vw, 31px));
+            grid-template-rows: repeat(10, clamp(25px, 7.6vw, 31px));
+            gap: 2px;
             background: #002b5c;
-            padding: 4px;
+            padding: 3px;
             border-radius: 6px;
             box-shadow: inset 0 0 6px rgba(0,0,0,0.5);
             margin: 0 auto;
             width: fit-content;
           }
           .bs-grid.bs-grid-defense {
-            grid-template-columns: repeat(8, 21px);
-            grid-template-rows: repeat(8, 21px);
-            gap: 2px;
+            grid-template-columns: repeat(10, 17px);
+            grid-template-rows: repeat(10, 17px);
+            gap: 1.5px;
             padding: 3px;
           }
+          .bs-grid.bs-grid-defense.zoomed {
+            grid-template-columns: repeat(10, clamp(23px, 7vw, 28px));
+            grid-template-rows: repeat(10, clamp(23px, 7vw, 28px));
+            gap: 2px;
+          }
           .bs-grid.bs-grid-defense .bs-cell {
-            font-size: 10px;
-            border-radius: 3px;
+            font-size: 9px;
+            border-radius: 2.5px;
             cursor: default;
+          }
+          .bs-grid.bs-grid-defense.zoomed .bs-cell {
+            font-size: 12px;
           }
           .bs-grid.bs-grid-defense .bs-cell:hover {
             transform: none;
           }
-          @media (max-width: 360px) {
-            .bs-grid.bs-grid-defense {
-              grid-template-columns: repeat(8, 18px);
-              grid-template-rows: repeat(8, 18px);
-            }
-          }
           .bs-cell {
             background: #0f4c81;
-            border-radius: 4px;
+            border-radius: 3.5px;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 14px;
+            font-size: 12px;
             cursor: pointer;
             user-select: none;
             transition: background 0.15s, transform 0.1s;
+          }
+          .bs-cell.sonar-hint {
+            background: #0369a1;
+            border: 1px dashed #7dd3fc;
+            color: #fef08a;
+            font-size: 10px;
+            font-weight: 900;
+          }
+          .bs-cell.mine-cell {
+            background: #475569;
+            border: 1px solid #94a3b8;
           }
           .bs-torpedo-bar {
             display: flex;
             justify-content: center;
             align-items: center;
-            margin: 4px 0 2px;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin: 4px 0 4px;
           }
-          .bs-cross-btn {
+          .bs-cross-btn, .bs-sonar-btn {
             border: none;
             border-radius: 999px;
-            padding: 5px 12px;
-            font-size: 11px;
+            padding: 5px 10px;
+            font-size: 10.5px;
             font-weight: bold;
             cursor: pointer;
             color: #fff;
+            transition: transform 0.15s, opacity 0.15s;
+          }
+          .bs-cross-btn {
             background: linear-gradient(90deg, #dc2626, #ea580c);
             box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
-            transition: transform 0.15s, opacity 0.15s;
+          }
+          .bs-sonar-btn {
+            background: linear-gradient(90deg, #0284c7, #06b6d4);
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
           }
           .bs-cross-btn.armed {
             background: linear-gradient(90deg, #b91c1c, #f59e0b);
             transform: scale(1.04);
             box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
           }
-          .bs-cross-btn:disabled {
+          .bs-sonar-btn.armed {
+            background: linear-gradient(90deg, #0369a1, #22d3ee);
+            transform: scale(1.04);
+            box-shadow: 0 0 12px rgba(34, 211, 238, 0.7);
+          }
+          .bs-cross-btn:disabled, .bs-sonar-btn:disabled {
             background: #9ca3af;
             box-shadow: none;
             opacity: 0.7;
             cursor: default;
+          }
+          .bs-enemy-fleet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 5px;
+          }
+          .bs-fleet-chip {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0c4a6e;
+            border: 1px solid #bae6fd;
+            font-weight: bold;
+          }
+          .bs-fleet-chip.sunk {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fecaca;
+            text-decoration: line-through;
+            opacity: 0.75;
           }
           .bs-cell:hover:not(.shot) {
             background: #196fba;
@@ -414,7 +550,7 @@
 
           <div id="bsSetupControls" style="margin-bottom:6px;text-align:center;">
             <div style="font-size:11px;color:#444;margin-bottom:4px;">
-              Reorganiza tus 5 barcos (8×8) o confirma para empezar:
+              Reorganiza tus 6 barcos (10×10) + 💣 1 Mina Naval o confirma:
             </div>
             <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
               <button id="bsRerollFleetBtn" class="msn-game-launch-btn" style="padding:5px 12px;font-size:11px;background:#17a2b8;">
@@ -430,11 +566,12 @@
             <!-- Tablero 1 (ARRIBA COMPACTO): Tu Flota Defensiva (Mini-Radar siempre visible) -->
             <div class="bs-board-card" id="bsDefenseCard">
               <div class="bs-board-title">
-                🛡️ Tu Flota (${myName} ${mySymbol})
+                <span>🛡️ Tu Flota (${myName} ${mySymbol})</span>
+                <button id="bsZoomDefenseBtn" class="bs-zoom-btn" type="button">🔍 Ampliar</button>
               </div>
               <div class="bs-grid bs-grid-defense" id="bsDefenseGrid"></div>
               <div id="bsDefenseSubtext" style="font-size:10px;color:#666;margin-top:3px;">
-                5 barcos preparados (12 casillas)
+                6 barcos + 💣 1 Mina Naval (15 casillas)
               </div>
             </div>
 
@@ -444,14 +581,22 @@
                 🎯 Radar de Ataque (${opponentName} ${opponentSymbol})
               </div>
               <div class="bs-torpedo-bar">
+                <button id="bsSonarBtn" class="bs-sonar-btn" type="button">
+                  📡 Sonar 3×3 (1)
+                </button>
                 <button id="bsCrossTorpedoBtn" class="bs-cross-btn" type="button">
-                  🚀 Torpedo en Cruz (1 disponible)
+                  🚀 Super Torpedo (1)
                 </button>
               </div>
-              <div class="bs-grid" id="bsRadarGrid"></div>
-              <div id="bsRadarHelper" style="font-size:10px;color:#666;margin-top:4px;">
-                Toca una casilla para disparar o activa la Cruz de punta a punta 🚀
+              <div class="bs-grid-wrap">
+                <div class="bs-col-labels">${COLS.map(c => `<span>${c}</span>`).join('')}</div>
+                <div class="bs-row-labels">${ROWS.map(r => `<span>${r}</span>`).join('')}</div>
+                <div class="bs-grid" id="bsRadarGrid"></div>
               </div>
+              <div id="bsRadarHelper" style="font-size:10px;color:#666;margin-top:4px;">
+                Toca una casilla para disparar, escanea con Sonar o lanza el Super Torpedo 🚀
+              </div>
+              <div class="bs-enemy-fleet-bar" id="bsEnemyFleetBar"></div>
             </div>
           </div>
 
@@ -502,17 +647,44 @@
         };
       }
 
+      const zoomBtn = document.getElementById('bsZoomDefenseBtn');
+      if (zoomBtn) {
+        zoomBtn.onclick = () => {
+          defenseZoomed = !defenseZoomed;
+          const grid = document.getElementById('bsDefenseGrid');
+          if (grid) grid.classList.toggle('zoomed', defenseZoomed);
+          zoomBtn.textContent = defenseZoomed ? '🔎 Minimizar' : '🔍 Ampliar';
+        };
+      }
+
+      const sonarBtn = document.getElementById('bsSonarBtn');
+      if (sonarBtn) {
+        sonarBtn.onclick = () => {
+          if (!gameStarted || gameOver || sonarUsesLeft <= 0) return;
+          if (currentTurn !== mySymbol) {
+            const helper = document.getElementById('bsRadarHelper');
+            if (helper) helper.textContent = '⏳ Espera tu turno para usar el Sonar 3×3.';
+            return;
+          }
+          sonarModeActive = !sonarModeActive;
+          if (sonarModeActive) crossModeActive = false;
+          updateWeaponsUI();
+          playSonarPing();
+        };
+      }
+
       const crossBtn = document.getElementById('bsCrossTorpedoBtn');
       if (crossBtn) {
         crossBtn.onclick = () => {
           if (!gameStarted || gameOver || crossTorpedoesLeft <= 0) return;
           if (currentTurn !== mySymbol) {
             const helper = document.getElementById('bsRadarHelper');
-            if (helper) helper.textContent = '⏳ Espera tu turno para armar el Torpedo en Cruz.';
+            if (helper) helper.textContent = '⏳ Espera tu turno para armar el Super Torpedo.';
             return;
           }
           crossModeActive = !crossModeActive;
-          updateCrossTorpedoUI();
+          if (crossModeActive) sonarModeActive = false;
+          updateWeaponsUI();
           playSonarPing();
         };
       }
@@ -531,31 +703,83 @@
       return Array.from(set);
     }
 
-    function updateCrossTorpedoUI() {
-      const btn = document.getElementById('bsCrossTorpedoBtn');
+    function getSonarBoxCells(centerIdx) {
+      const r = Math.floor(centerIdx / BOARD_SIZE);
+      const c = centerIdx % BOARD_SIZE;
+      const list = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+            list.push(nr * BOARD_SIZE + nc);
+          }
+        }
+      }
+      return list;
+    }
+
+    function updateWeaponsUI() {
+      const crossBtn = document.getElementById('bsCrossTorpedoBtn');
+      const sonarBtn = document.getElementById('bsSonarBtn');
       const card = document.getElementById('bsRadarCard');
       const helper = document.getElementById('bsRadarHelper');
-      if (!btn) return;
 
-      if (crossTorpedoesLeft <= 0) {
-        btn.disabled = true;
-        btn.classList.remove('armed');
-        btn.textContent = '🚀 Torpedo en Cruz (Usado en esta ronda)';
-        if (card) card.classList.remove('bs-cross-armed');
-        if (helper) helper.textContent = 'Toca una casilla para disparar torpedo normal 🚀';
-      } else if (crossModeActive) {
-        btn.disabled = false;
-        btn.classList.add('armed');
-        btn.textContent = '🎯 CRUZ ACTIVA: Toca casilla (Cancelar)';
-        if (card) card.classList.add('bs-cross-armed');
-        if (helper) helper.textContent = '💥 ¡Se bombardeará TODA la fila y columna de punta a punta!';
-      } else {
-        btn.disabled = false;
-        btn.classList.remove('armed');
-        btn.textContent = `🚀 Torpedo en Cruz (${crossTorpedoesLeft} disponible)`;
-        if (card) card.classList.remove('bs-cross-armed');
-        if (helper) helper.textContent = 'Toca una casilla para disparar o activa la Cruz de punta a punta 🚀';
+      if (card) {
+        card.classList.toggle('bs-cross-armed', crossModeActive);
+        card.classList.toggle('bs-sonar-armed', sonarModeActive);
       }
+
+      if (sonarBtn) {
+        if (sonarUsesLeft <= 0) {
+          sonarBtn.disabled = true;
+          sonarBtn.classList.remove('armed');
+          sonarBtn.textContent = '📡 Sonar (0)';
+        } else if (sonarModeActive) {
+          sonarBtn.disabled = false;
+          sonarBtn.classList.add('armed');
+          sonarBtn.textContent = '📡 SONAR ACTIVO (Cancelar)';
+        } else {
+          sonarBtn.disabled = false;
+          sonarBtn.classList.remove('armed');
+          sonarBtn.textContent = `📡 Sonar 3×3 (${sonarUsesLeft})`;
+        }
+      }
+
+      if (crossBtn) {
+        if (crossTorpedoesLeft <= 0) {
+          crossBtn.disabled = true;
+          crossBtn.classList.remove('armed');
+          crossBtn.textContent = '🚀 Super Torpedo (Usado)';
+        } else if (crossModeActive) {
+          crossBtn.disabled = false;
+          crossBtn.classList.add('armed');
+          crossBtn.textContent = '🎯 SUPER TORPEDO (Cancelar)';
+        } else {
+          crossBtn.disabled = false;
+          crossBtn.classList.remove('armed');
+          crossBtn.textContent = `🚀 Super Torpedo (${crossTorpedoesLeft})`;
+        }
+      }
+
+      if (helper) {
+        if (crossModeActive) {
+          helper.textContent = '💥 ¡Super Torpedo armado! Arrasará TODA la fila y columna de punta a punta.';
+        } else if (sonarModeActive) {
+          helper.textContent = '📡 Toca una zona: escaneará 3×3 casillas y te dirá cuántos barcos hay.';
+        } else {
+          helper.textContent = 'Toca para disparar · Hunde el Submarino (1 casilla) para ganar +1 Sonar ⚓';
+        }
+      }
+    }
+
+    function drawEnemyFleetBar() {
+      const bar = document.getElementById('bsEnemyFleetBar');
+      if (!bar) return;
+      bar.innerHTML = SHIPS_SPEC.map(s => {
+        const isSunk = enemySunkIds.has(s.id);
+        return `<span class="bs-fleet-chip ${isSunk ? 'sunk' : ''}">${s.icon} ${s.size}</span>`;
+      }).join('');
     }
 
     function updateLiveStatusBadge() {
@@ -604,9 +828,11 @@
         if (radarCard) radarCard.style.display = 'block';
 
         const defenseSubtext = document.getElementById('bsDefenseSubtext');
-        if (defenseSubtext) defenseSubtext.textContent = 'Observa los torpedos del rival aquí 🌊';
+        if (defenseSubtext) defenseSubtext.textContent = 'Observa los torpedos del rival y tu 💣 Mina Naval aquí 🌊';
 
         drawRadarBoard();
+        drawEnemyFleetBar();
+        updateWeaponsUI();
         updateBattleTurnUI(true);
 
         // Si en solitario el sorteo favorece a Chimpi IA, Chimpi abre fuego
@@ -667,7 +893,11 @@
           cell.innerHTML = '💧';
         } else if (shipId) {
           cell.className += ' ship';
-          cell.innerHTML = shipId === 'carrier' ? '🛩️' : (shipId === 'flagship' ? '🚢' : (shipId === 'sub' ? '⚓' : '⛵'));
+          const spec = SHIPS_SPEC.find(s => s.id === shipId);
+          cell.innerHTML = spec ? spec.icon : '⛵';
+        } else if (i === myFleet.mineIdx) {
+          cell.className += ' mine-cell';
+          cell.innerHTML = '💣';
         } else {
           cell.innerHTML = '';
         }
@@ -696,7 +926,12 @@
           cell.className += ' water';
           cell.innerHTML = '💧';
         } else {
-          cell.innerHTML = '';
+          if (sonarHints[i] !== undefined) {
+            cell.className += ' sonar-hint';
+            cell.innerHTML = String(sonarHints[i]);
+          } else {
+            cell.innerHTML = '';
+          }
           cell.addEventListener('click', () => handlePlayerShot(i));
         }
         grid.appendChild(cell);
@@ -708,25 +943,46 @@
       if (!gameStarted || gameOver) return;
       if (currentTurn !== mySymbol) return;
 
+      if (sonarModeActive && sonarUsesLeft > 0) {
+        sonarUsesLeft--;
+        sonarModeActive = false;
+        updateWeaponsUI();
+        const boxCells = getSonarBoxCells(idx);
+        if (isLive) {
+          sendLiveMsg({
+            type: 'bs_shot',
+            cellIdx: idx,
+            isSonar: true,
+            cells: boxCells,
+            shooter: mySymbol
+          });
+        } else {
+          evaluateSonarOnAiFleet(idx, boxCells);
+        }
+        return;
+      }
+
       if (crossModeActive && crossTorpedoesLeft > 0) {
         const crossCells = getCrossCells(idx).filter(c => attackRadar[c] === null);
         if (crossCells.length === 0) return;
 
         crossTorpedoesLeft = 0;
         crossModeActive = false;
-        updateCrossTorpedoUI();
+        updateWeaponsUI();
 
-        if (isLive) {
-          sendLiveMsg({
-            type: 'bs_shot',
-            cellIdx: idx,
-            isCross: true,
-            cells: crossCells,
-            shooter: mySymbol
-          });
-        } else {
-          evaluateCrossShotAgainstAiFleet(crossCells);
-        }
+        animateSuperTorpedoCross(idx, () => {
+          if (isLive) {
+            sendLiveMsg({
+              type: 'bs_shot',
+              cellIdx: idx,
+              isCross: true,
+              cells: crossCells,
+              shooter: mySymbol
+            });
+          } else {
+            evaluateCrossShotAgainstAiFleet(crossCells);
+          }
+        });
         return;
       }
 
@@ -745,15 +1001,98 @@
       }
     }
 
+    function animateSuperTorpedoCross(centerIdx, onDone) {
+      const grid = document.getElementById('bsRadarGrid');
+      const card = document.getElementById('bsRadarCard');
+      const cells = grid ? grid.children : null;
+      const cr = Math.floor(centerIdx / BOARD_SIZE);
+      const cc = centerIdx % BOARD_SIZE;
+
+      if (card) {
+        card.classList.remove('bs-shake');
+        void card.offsetWidth;
+        card.classList.add('bs-shake');
+      }
+      if (navigator.vibrate) try { navigator.vibrate([70, 30, 110, 30, 160]); } catch (e) {}
+
+      let maxDist = Math.max(cr, BOARD_SIZE - 1 - cr, cc, BOARD_SIZE - 1 - cc);
+      for (let d = 0; d <= maxDist; d++) {
+        setTimeout(() => {
+          const ring = [];
+          if (d === 0) {
+            ring.push(centerIdx);
+          } else {
+            if (cr - d >= 0) ring.push((cr - d) * BOARD_SIZE + cc);
+            if (cr + d < BOARD_SIZE) ring.push((cr + d) * BOARD_SIZE + cc);
+            if (cc - d >= 0) ring.push(cr * BOARD_SIZE + (cc - d));
+            if (cc + d < BOARD_SIZE) ring.push(cr * BOARD_SIZE + (cc + d));
+          }
+          ring.forEach(i => {
+            if (cells && cells[i]) {
+              cells[i].classList.add('cross-flash');
+              if (attackRadar[i] === null) cells[i].innerHTML = '🔥';
+            }
+          });
+          try {
+            if (typeof playRetroTone === 'function') {
+              playRetroTone(220 + d * 45, 'sawtooth', 0.08);
+            }
+          } catch (e) {}
+        }, d * 36);
+      }
+
+      setTimeout(() => {
+        if (card) card.classList.remove('bs-shake');
+        if (typeof onDone === 'function') onDone();
+      }, (maxDist + 2) * 36);
+    }
+
+    function registerSunkShip(sunkShipId) {
+      if (!sunkShipId) return false;
+      enemySunkIds.add(sunkShipId);
+      drawEnemyFleetBar();
+      if (sunkShipId === 'sub') {
+        sonarUsesLeft++;
+        updateWeaponsUI();
+        return true;
+      }
+      return false;
+    }
+
+    function applySonarHint(centerIdx, count) {
+      sonarHints[centerIdx] = count;
+      drawRadarBoard();
+      playSonarPing();
+      const badge = document.getElementById('bsStatusBadge');
+      if (badge && !gameOver) {
+        badge.style.background = '#e0f2fe';
+        badge.style.color = '#0369a1';
+        badge.style.borderColor = '#7dd3fc';
+        badge.innerHTML = count > 0
+          ? `📡 <b>¡SONAR 3×3!</b> Detectadas <b>${count}</b> casilla(s) de barco en esa zona. ¡Sigue siendo tu turno!`
+          : `📡 <b>¡SONAR 3×3!</b> Zona despejada (0 barcos alrededor). ¡Sigue siendo tu turno!`;
+      }
+    }
+
+    function evaluateSonarOnAiFleet(centerIdx, boxCells) {
+      let count = 0;
+      boxCells.forEach(c => {
+        if (aiFleet.board[c] !== null && attackRadar[c] === null) count++;
+      });
+      applySonarHint(centerIdx, count);
+    }
+
     function applyCrossOutcomesOnRadar(outcomes) {
       let hits = 0;
       let sunks = 0;
       let lastSunkName = null;
+      let bonusSonar = false;
 
       outcomes.forEach(o => {
         if (o.result === 'sunk') {
           sunks++;
           lastSunkName = o.sunkShipName || lastSunkName;
+          if (registerSunkShip(o.sunkShipId)) bonusSonar = true;
           if (Array.isArray(o.sunkShipCells)) {
             o.sunkShipCells.forEach(c => (attackRadar[c] = 'sunk'));
           } else {
@@ -770,13 +1109,14 @@
       drawRadarBoard();
 
       const badge = document.getElementById('bsStatusBadge');
+      const bonusMsg = bonusSonar ? ' 📡 <b>(+1 Sonar por Submarino!)</b>' : '';
       if (sunks > 0) {
         playShipSunkFanfare();
         if (badge && !gameOver) {
           badge.style.background = '#f8d7da';
           badge.style.color = '#721c24';
           badge.style.borderColor = '#f5c6cb';
-          badge.innerHTML = `🚀💥 <b>¡TORPEDO EN CRUZ DEVASTADOR!</b> ¡Hundiste ${sunks > 1 ? sunks + ' barcos' : 'el ' + (lastSunkName || 'barco')}! Repites turno.`;
+          badge.innerHTML = `🚀💥 <b>¡SUPER TORPEDO DEVASTADOR!</b> ¡Hundiste ${sunks > 1 ? sunks + ' barcos' : 'el ' + (lastSunkName || 'barco')}!${bonusMsg} Pasa el turno.`;
         }
       } else if (hits > 0) {
         playExplosionHit();
@@ -784,7 +1124,7 @@
           badge.style.background = '#fff3cd';
           badge.style.color = '#856404';
           badge.style.borderColor = '#ffeeba';
-          badge.innerHTML = `🚀🔥 <b>¡TORPEDO EN CRUZ!</b> ¡${hits} impacto(s) directo(s)! Repites turno.`;
+          badge.innerHTML = `🚀🔥 <b>¡SUPER TORPEDO!</b> ¡${hits} impacto(s) directo(s)! Pasa el turno.`;
         }
       } else {
         playWaterSplash();
@@ -792,7 +1132,7 @@
           badge.style.background = '#eef6ff';
           badge.style.color = '#0056b3';
           badge.style.borderColor = '#b8daff';
-          badge.innerHTML = `🚀💧 <b>¡TORPEDO EN CRUZ AL AGUA!</b> Ningún barco en esa fila ni columna. Pasa el turno.`;
+          badge.innerHTML = `🚀💧 <b>¡SUPER TORPEDO AL AGUA!</b> Ningún barco en esa fila ni columna. Pasa el turno.`;
         }
       }
       return sunks > 0 || hits > 0;
@@ -804,6 +1144,7 @@
         if (attackRadar[idx] !== null) return;
         const shipId = aiFleet.board[idx];
         let result = 'water';
+        let sunkShipId = null;
         let sunkShipName = null;
         let sunkShipCells = null;
 
@@ -815,6 +1156,7 @@
             shipObj.hits.push(idx);
             if (shipObj.hits.length === shipObj.size) {
               result = 'sunk';
+              sunkShipId = shipObj.id;
               sunkShipName = shipObj.name;
               sunkShipCells = shipObj.cells;
               shipObj.cells.forEach(c => (attackRadar[c] = 'sunk'));
@@ -823,10 +1165,10 @@
         } else {
           attackRadar[idx] = 'water';
         }
-        outcomes.push({ cellIdx: idx, result, sunkShipName, sunkShipCells });
+        outcomes.push({ cellIdx: idx, result, sunkShipId, sunkShipName, sunkShipCells });
       });
 
-      const anyHit = applyCrossOutcomesOnRadar(outcomes);
+      applyCrossOutcomesOnRadar(outcomes);
 
       const allSunk = aiFleet.ships.every(s => s.hits.length === s.size);
       if (allSunk) {
@@ -834,17 +1176,17 @@
         return;
       }
 
-      if (!anyHit) {
-        currentTurn = '🐷';
-        updateBattleTurnUI(false);
-        setTimeout(aiTakeTurn, 1000);
-      }
+      // Al usar el Super Torpedo, siempre pasa el turno aunque haya habido impacto
+      currentTurn = '🐷';
+      updateBattleTurnUI(false);
+      setTimeout(aiTakeTurn, 1000);
     }
 
     // Evaluación en modo offline
     function evaluateShotAgainstAiFleet(idx) {
       const shipId = aiFleet.board[idx];
       let result = 'water';
+      let sunkShipId = null;
       let sunkShipName = null;
       let sunkShipCells = null;
 
@@ -856,6 +1198,7 @@
           shipObj.hits.push(idx);
           if (shipObj.hits.length === shipObj.size) {
             result = 'sunk';
+            sunkShipId = shipObj.id;
             sunkShipName = shipObj.name;
             sunkShipCells = shipObj.cells;
             // Todas las casillas del barco pasan a estado 'sunk'
@@ -866,7 +1209,7 @@
         attackRadar[idx] = 'water';
       }
 
-      applyShotResultOnRadar(idx, result, sunkShipName, sunkShipCells);
+      applyShotResultOnRadar(idx, result, sunkShipName, sunkShipCells, sunkShipId);
 
       // Comprobar fin de partida offline
       const allSunk = aiFleet.ships.every(s => s.hits.length === s.size);
@@ -883,8 +1226,10 @@
       }
     }
 
-    function applyShotResultOnRadar(idx, result, sunkShipName, sunkShipCells) {
+    function applyShotResultOnRadar(idx, result, sunkShipName, sunkShipCells, sunkShipId) {
+      let bonusSonar = false;
       if (result === 'sunk') {
+        bonusSonar = registerSunkShip(sunkShipId);
         if (Array.isArray(sunkShipCells)) {
           sunkShipCells.forEach(c => (attackRadar[c] = 'sunk'));
         } else {
@@ -910,11 +1255,12 @@
       } else if (result === 'sunk') {
         playShipSunkFanfare();
         const badge = document.getElementById('bsStatusBadge');
+        const bonusMsg = bonusSonar ? ' 📡 <b>(+1 Sonar por Submarino!)</b>' : '';
         if (badge && !gameOver) {
           badge.style.background = '#f8d7da';
           badge.style.color = '#721c24';
           badge.style.borderColor = '#f5c6cb';
-          badge.innerHTML = `💥 ¡HUNDIDO! ¡Has destruido el <b>${sunkShipName || 'barco'}</b> enemigo! 🚀 Repites turno.`;
+          badge.innerHTML = `💥 ¡HUNDIDO! ¡Has destruido el <b>${sunkShipName || 'barco'}</b> enemigo!${bonusMsg} 🚀 Repites turno.`;
         }
       } else {
         playExplosionHit();
@@ -982,6 +1328,33 @@
         aiTargetQueue.push(...neighbors);
       } else {
         defenseShotsReceived[targetIdx] = 'water';
+        if (targetIdx === myFleet.mineIdx) {
+          myFleet.mineIdx = -1;
+          playExplosionHit();
+          drawDefenseBoard();
+          const badge = document.getElementById('bsStatusBadge');
+          if (badge && !gameOver) {
+            badge.style.background = '#fef3c7';
+            badge.style.color = '#92400e';
+            badge.style.borderColor = '#fcd34d';
+            badge.innerHTML = '💣💥 <b>¡MINA NAVAL DETONADA!</b> Chimpi pierde turno y uno de sus barcos recibe un impacto.';
+          }
+          // Contraataque automático garantizado sobre una casilla intacta de un barco enemigo
+          const enemyShipCells = [];
+          for (let k = 0; k < BOARD_SIZE * BOARD_SIZE; k++) {
+            if (aiFleet.board[k] !== null && attackRadar[k] === null) enemyShipCells.push(k);
+          }
+          currentTurn = '🐧';
+          if (enemyShipCells.length > 0) {
+            const hitCellIdx = enemyShipCells[Math.floor(Math.random() * enemyShipCells.length)];
+            setTimeout(() => {
+              if (!gameOver) evaluateShotAgainstAiFleet(hitCellIdx);
+            }, 650);
+          } else {
+            updateBattleTurnUI(false);
+          }
+          return;
+        }
         playWaterSplash();
       }
 
@@ -1070,16 +1443,34 @@
     window._handleRemoteBattleshipShot = function (data) {
       if (!gameStarted || gameOver) return;
 
+      if (data.isSonar) {
+        const boxCells = Array.isArray(data.cells) ? data.cells : getSonarBoxCells(data.cellIdx);
+        let count = 0;
+        boxCells.forEach(c => {
+          if (myFleet.board[c] !== null && defenseShotsReceived[c] === null) count++;
+        });
+        playSonarPing();
+        sendLiveMsg({
+          type: 'bs_shot_result',
+          isSonar: true,
+          cellIdx: data.cellIdx,
+          sonarCount: count
+        });
+        return;
+      }
+
       if (data.isCross) {
         const targetCells = Array.isArray(data.cells) ? data.cells : getCrossCells(data.cellIdx);
         const outcomes = [];
         let anyHit = false;
         let anySunk = false;
+        let mineTriggered = false;
 
         targetCells.forEach(idx => {
           if (defenseShotsReceived[idx] !== null) return;
           const shipId = myFleet.board[idx];
           let result = 'water';
+          let sunkShipId = null;
           let sunkShipName = null;
           let sunkShipCells = null;
 
@@ -1093,6 +1484,7 @@
               if (shipObj.hits.length === shipObj.size) {
                 result = 'sunk';
                 anySunk = true;
+                sunkShipId = shipObj.id;
                 sunkShipName = shipObj.name;
                 sunkShipCells = shipObj.cells;
                 shipObj.cells.forEach(c => (defenseShotsReceived[c] = 'sunk'));
@@ -1100,12 +1492,16 @@
             }
           } else {
             defenseShotsReceived[idx] = 'water';
+            if (idx === myFleet.mineIdx) {
+              myFleet.mineIdx = -1;
+              mineTriggered = true;
+            }
           }
-          outcomes.push({ cellIdx: idx, result, sunkShipName, sunkShipCells });
+          outcomes.push({ cellIdx: idx, result, sunkShipId, sunkShipName, sunkShipCells });
         });
 
         if (anySunk) playShipSunkFanfare();
-        else if (anyHit) playExplosionHit();
+        else if (anyHit || mineTriggered) playExplosionHit();
         else playWaterSplash();
 
         drawDefenseBoard();
@@ -1113,13 +1509,15 @@
         const allMySunk = myFleet.ships.every(s =>
           s.cells.every(c => defenseShotsReceived[c] === 'sunk' || defenseShotsReceived[c] === 'hit')
         );
-        const nextTurn = anyHit ? opponentSymbol : mySymbol;
+        // Al usar el Super Torpedo, siempre pasa el turno al defensor aunque acierte
+        const nextTurn = mySymbol;
         currentTurn = nextTurn;
 
         sendLiveMsg({
           type: 'bs_shot_result',
           isCross: true,
           outcomes: outcomes,
+          mineTriggered: mineTriggered,
           allSunk: allMySunk,
           nextTurn: nextTurn
         });
@@ -1135,8 +1533,10 @@
       const idx = data.cellIdx;
       const shipId = myFleet.board[idx];
       let result = 'water';
+      let sunkShipId = null;
       let sunkShipName = null;
       let sunkShipCells = null;
+      let mineTriggered = false;
 
       if (shipId) {
         result = 'hit';
@@ -1146,6 +1546,7 @@
           shipObj.hits.push(idx);
           if (shipObj.hits.length === shipObj.size) {
             result = 'sunk';
+            sunkShipId = shipObj.id;
             sunkShipName = shipObj.name;
             sunkShipCells = shipObj.cells;
             shipObj.cells.forEach(c => (defenseShotsReceived[c] = 'sunk'));
@@ -1158,7 +1559,13 @@
         }
       } else {
         defenseShotsReceived[idx] = 'water';
-        playWaterSplash();
+        if (idx === myFleet.mineIdx) {
+          myFleet.mineIdx = -1;
+          mineTriggered = true;
+          playExplosionHit();
+        } else {
+          playWaterSplash();
+        }
       }
 
       drawDefenseBoard();
@@ -1167,7 +1574,7 @@
         s.cells.every(c => defenseShotsReceived[c] === 'sunk' || defenseShotsReceived[c] === 'hit')
       );
 
-      // Siguiente turno: si acierta repite el tirador; si falla, pasa al defensor
+      // Siguiente turno: si acierta repite el tirador; si falla o pisa mina, pasa al defensor
       const nextTurn = result === 'water' ? mySymbol : opponentSymbol;
       currentTurn = nextTurn;
 
@@ -1176,8 +1583,10 @@
         type: 'bs_shot_result',
         cellIdx: idx,
         result: result,
+        sunkShipId: sunkShipId,
         sunkShipName: sunkShipName,
         sunkShipCells: sunkShipCells,
+        mineTriggered: mineTriggered,
         allSunk: allMySunk,
         nextTurn: nextTurn
       });
@@ -1191,10 +1600,85 @@
 
     window._handleRemoteBattleshipShotResult = function (data) {
       if (!gameStarted || gameOver) return;
+
+      // Rebote de mina naval enemiga: el dueño de la mina recibe el golpe revelado sobre nuestro radar
+      if (data.isMineRebound) {
+        applyShotResultOnRadar(data.cellIdx, data.result, data.sunkShipName, data.sunkShipCells, data.sunkShipId);
+        const badge = document.getElementById('bsStatusBadge');
+        if (badge && !gameOver) {
+          badge.style.background = '#fef3c7';
+          badge.style.color = '#92400e';
+          badge.style.borderColor = '#fcd34d';
+          badge.innerHTML = '💣💥 <b>¡TU MINA NAVAL ALCANZÓ UN BARCO ENEMIGO!</b> ¡Tu turno!';
+        }
+        if (data.allSunk) handleGameOver(mySymbol);
+        return;
+      }
+
+      if (data.isSonar) {
+        applySonarHint(data.cellIdx, data.sonarCount || 0);
+        return;
+      }
       if (data.isCross && Array.isArray(data.outcomes)) {
         applyCrossOutcomesOnRadar(data.outcomes);
       } else {
-        applyShotResultOnRadar(data.cellIdx, data.result, data.sunkShipName, data.sunkShipCells);
+        applyShotResultOnRadar(data.cellIdx, data.result, data.sunkShipName, data.sunkShipCells, data.sunkShipId);
+      }
+
+      if (data.mineTriggered) {
+        // Quien pisa la mina pierde el turno y sufre 1 impacto aleatorio en un barco propio
+        const myIntactShipCells = [];
+        for (let k = 0; k < BOARD_SIZE * BOARD_SIZE; k++) {
+          if (myFleet.board[k] !== null && defenseShotsReceived[k] === null) myIntactShipCells.push(k);
+        }
+        if (myIntactShipCells.length > 0) {
+          const rIdx = myIntactShipCells[Math.floor(Math.random() * myIntactShipCells.length)];
+          const sId = myFleet.board[rIdx];
+          let rRes = 'hit';
+          let rSunkId = null;
+          let rSunkName = null;
+          let rSunkCells = null;
+          defenseShotsReceived[rIdx] = 'hit';
+          const sObj = myFleet.ships.find(s => s.id === sId);
+          if (sObj) {
+            sObj.hits.push(rIdx);
+            if (sObj.hits.length === sObj.size) {
+              rRes = 'sunk';
+              rSunkId = sObj.id;
+              rSunkName = sObj.name;
+              rSunkCells = sObj.cells;
+              sObj.cells.forEach(c => (defenseShotsReceived[c] = 'sunk'));
+            }
+          }
+          drawDefenseBoard();
+          const allMineLost = myFleet.ships.every(s =>
+            s.cells.every(c => defenseShotsReceived[c] === 'sunk' || defenseShotsReceived[c] === 'hit')
+          );
+          sendLiveMsg({
+            type: 'bs_shot_result',
+            isMineRebound: true,
+            cellIdx: rIdx,
+            result: rRes,
+            sunkShipId: rSunkId,
+            sunkShipName: rSunkName,
+            sunkShipCells: rSunkCells,
+            allSunk: allMineLost
+          });
+          if (allMineLost) {
+            handleGameOver(opponentSymbol);
+            return;
+          }
+        }
+
+        const badge = document.getElementById('bsStatusBadge');
+        if (badge && !gameOver) {
+          badge.style.background = '#fef3c7';
+          badge.style.color = '#92400e';
+          badge.style.borderColor = '#fcd34d';
+          badge.innerHTML = '💣💥 <b>¡PISASTE UNA MINA NAVAL!</b> Pierdes el turno y un barco tuyo fue dañado.';
+        }
+        currentTurn = opponentSymbol;
+        return;
       }
 
       if (data.allSunk) {
