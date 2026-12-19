@@ -292,7 +292,7 @@ console.log('\n=== [8/8] INTERACCIÓN TÁCTIL Y ARRANQUE INMEDIATO DE MINIJUEGOS
   assert(gameJs.includes('gameState.isTwoPlayer && gameState.isOnline'), 'game.js condiciona la espera de voto de red exclusivamente al modo 2J online');
   assert(gameJs.includes('voteSafetyTimer'), 'game.js contiene temporizador de rescate de votación por si un móvil rival se desconecta');
   assert(gameJs.includes('runMinigameSession(mg, true)'), 'game.js arranca directamente la sesión 3D al pulsar un juego en el salón libre');
-  assert(swJs.includes('msn-pinchi-v66'), 'sw.js actualizado a la versión v66');
+  assert(swJs.includes('msn-pinchi-v68'), 'sw.js actualizado a la versión v68');
   assert(swJs.includes("url.pathname.includes('/party/')"), 'sw.js implementa Network-First con fallback a caché para los scripts de Party 3D');
   assert(indexHtml.includes('game.js?v=56'), 'index.html incluye control de versión cache-busting ?v=56');
 }

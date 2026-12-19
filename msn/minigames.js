@@ -385,6 +385,20 @@ var MSN_GAMES_CATALOG = [
     icon: '💥',
     fn: 'openWormsGame',
     hidden: true
+  },
+  {
+    id: 'minesflags',
+    title: 'Buscaminas: Caza de Minas',
+    desc: 'Clásico MSN: ¡Encuentra 11 minas antes que tu rival! 💣',
+    icon: '💣',
+    fn: 'openMinesFlagsGame'
+  },
+  {
+    id: 'minesrace',
+    title: 'Buscaminas Turbo 1v1',
+    desc: 'Carrera paralela 9×9: despeja el tablero antes que nadie ⚡',
+    icon: '⚡',
+    fn: 'openMinesRaceGame'
   }
 ];
 
@@ -410,7 +424,7 @@ function openGamesHub() {
 
   if (title) title.textContent = '🎮 MSN Games - Salón de Juegos Retro';
 
-  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle'];
+  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace'];
 
   var visibleCatalog = MSN_GAMES_CATALOG.filter(function(g) { return !g.hidden; });
 

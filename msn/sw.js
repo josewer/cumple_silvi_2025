@@ -1,5 +1,5 @@
-// Service Worker v66 - Chimpi & Pinchi Party 3D Deluxe (Super Torpedo pasa turno tras lanzarlo)
-const CACHE_NAME = 'msn-pinchi-v66';
+// Service Worker v68 - Chimpi & Pinchi Party 3D Deluxe (Buscaminas Turbo con Modo Solitario Contrarreloj)
+const CACHE_NAME = 'msn-pinchi-v68';
 
 const CORE_ASSETS = [
   './',
@@ -54,6 +54,8 @@ const CORE_ASSETS = [
   './games/airhockey.js',
   './games/sharedwheel.js',
   './games/worms.js',
+  './games/minesflags.js',
+  './games/minesrace.js',
   // CDN externa para modo WebRTC
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // Recursos visuales, avatares e interfaz

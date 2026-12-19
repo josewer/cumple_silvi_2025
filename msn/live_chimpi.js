@@ -769,6 +769,38 @@
           }
           break;
 
+        case 'mf_init':
+          if (typeof window._handleRemoteMinesFlagsInit === 'function') {
+            window._handleRemoteMinesFlagsInit(data);
+          }
+          break;
+        case 'mf_move':
+          if (typeof window._handleRemoteMinesFlagsMove === 'function') {
+            window._handleRemoteMinesFlagsMove(data);
+          }
+          break;
+
+        case 'mr_init':
+          if (typeof window._handleRemoteMinesRaceInit === 'function') {
+            window._handleRemoteMinesRaceInit(data);
+          }
+          break;
+        case 'mr_progress':
+          if (typeof window._handleRemoteMinesRaceProgress === 'function') {
+            window._handleRemoteMinesRaceProgress(data);
+          }
+          break;
+        case 'mr_fog':
+          if (typeof window._handleRemoteMinesRaceFog === 'function') {
+            window._handleRemoteMinesRaceFog(data);
+          }
+          break;
+        case 'mr_win':
+          if (typeof window._handleRemoteMinesRaceWin === 'function') {
+            window._handleRemoteMinesRaceWin(data);
+          }
+          break;
+
         // --- EXPANSIONES MULTIJUGADOR MSN ---
         case 'C4_DROP':
           if (typeof window._handleRemoteConnect4Drop === 'function') window._handleRemoteConnect4Drop(data);
@@ -870,6 +902,8 @@
           else if (data.game === 'rebus' && typeof openRebusGame === 'function') openRebusGame();
           else if (data.game === 'airhockey' && typeof openAirHockeyGame === 'function') openAirHockeyGame();
           else if (data.game === 'sharedwheel' && typeof openSharedWheelGame === 'function') openSharedWheelGame();
+          else if (data.game === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
+          else if (data.game === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
           else if (data.game === 'worms' && typeof openWormsGame === 'function') openWormsGame();
           else if (data.game === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.raceConfig || null, !!data.raceConfig);
           else if (typeof openGamesHub === 'function') openGamesHub();
@@ -1034,6 +1068,8 @@
       else if (gameId === 'tictactoe' && typeof openTicTacToeGame === 'function') openTicTacToeGame();
       else if (gameId === 'memory' && typeof openMemoryGame === 'function') openMemoryGame();
       else if (gameId === 'battleship' && typeof openBattleshipGame === 'function') openBattleshipGame();
+      else if (gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
+      else if (gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
       else if (gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame();
       return;
     }
@@ -1055,6 +1091,8 @@
       rebus: { title: 'Jeroglífico MSN', icon: '😎' },
       airhockey: { title: 'Air Hockey MSN', icon: '🏒' },
       sharedwheel: { title: 'Ruleta de Pareja', icon: '🎡' },
+      minesflags: { title: 'Buscaminas: Caza de Minas', icon: '💣' },
+      minesrace: { title: 'Buscaminas Turbo 1v1', icon: '⚡' },
       puzzle: { title: `Carrera de Puzzles ${chosenGridSize}×${chosenGridSize} (3 Rondas)`, icon: '🧩🏁' }
     };
     const g = gameMap[gameId] || { title: 'Juego MSN', icon: '🎮' };
@@ -1210,6 +1248,8 @@
         else if (gameId === 'rebus' && typeof openRebusGame === 'function') openRebusGame();
         else if (gameId === 'airhockey' && typeof openAirHockeyGame === 'function') openAirHockeyGame();
         else if (gameId === 'sharedwheel' && typeof openSharedWheelGame === 'function') openSharedWheelGame();
+        else if (gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
+        else if (gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
         else if (gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(window._incomingPuzzleConfig || (typeof generatePuzzleRaceConfig === 'function' ? generatePuzzleRaceConfig() : null), true);
       }, 400);
     }
@@ -1242,6 +1282,8 @@
         else if (data.gameId === 'rebus' && typeof openRebusGame === 'function') openRebusGame();
         else if (data.gameId === 'airhockey' && typeof openAirHockeyGame === 'function') openAirHockeyGame();
         else if (data.gameId === 'sharedwheel' && typeof openSharedWheelGame === 'function') openSharedWheelGame();
+        else if (data.gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
+        else if (data.gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
         else if (data.gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.puzzleRaceConfig || window._lastPuzzleConfig, true);
       }, 400);
     } else {

@@ -62,7 +62,9 @@ c:\dev\cumple_pinchi_2025\
         ├── quiz.js             (14. Test de Pareja Cómico)
         ├── battleship.js       (15. Hundir la Flota: Batalla Naval)
         ├── whiteboard.js       (16. Pizarra MSN: NetMeeting Dibuja y Adivina)
-        └── worms.js            (17. Worms MSN: Pinchi vs Chimpi)
+        ├── worms.js            (17. Worms MSN: Pinchi vs Chimpi)
+        ├── minesflags.js       (18. Buscaminas: Caza de Minas 1v1)
+        └── minesrace.js        (19. Buscaminas Turbo 1v1)
 ```
 
 ---
@@ -284,7 +286,7 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
     - **Desbloqueo de Red en 1 Jugador:** La espera de voto en red se circunscribe exclusivamente a partidas de 2 jugadores online reales (`gameState.isTwoPlayer && gameState.isOnline`). En modo individual contra la IA, el arranque es inmediato tras la pulsación (180 ms).
     - **Temporizador de Rescate:** En partidas online se añade un temporizador de seguridad de 2.5s para que, si el móvil rival se desconecta o no vota, el juego continúe sin dejar la partida colgada.
     - **Salón de Minijuegos Libres Directo:** En el menú de minijuegos libres, pulsar cualquier título inicia la sesión 3D de inmediato sin requerir modales de confirmación intermedias.
-    - **Service Worker v56 y Cache-Busting:** Actualizado a `v56` (`msn-pinchi-v56`) con estrategia *Network-First* con *fallback offline* para recursos de Party 3D y sufijos `?v=56` en `index.html`.
+    - **Service Worker v68 y Cache-Busting:** Actualizado a `v68` (`msn-pinchi-v68`) con estrategia *Network-First* con *fallback offline* para recursos de Party 3D y precaché de todos los nuevos minijuegos MSN (`minesflags.js`, `minesrace.js`, etc.).
 13. **Fix Crítico en Selector de Minijuegos y Validación `PartyAudio` (v53):**
     - Se corrigió una excepción `TypeError: window.PartyAudio.playDiceRoll is not a function` en `handleCardSelection()` (`msn/party/js/game.js`), la cual abortaba la ejecución justo tras el primer clic e impedía abrir cualquier minijuego elegido.
     - Se sustituyó por `playClick()` protegido con `try / catch`, y además se añadió `playDiceRoll` a `msn/party/js/audio.js` por compatibilidad.
@@ -296,3 +298,17 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
 15. **Comentaristas / Speakers en Directo con Voz Real en Español (v55–v56):**
     - Creado `msn/party/js/speakers.js` (`window.PartySpeakers`) con dos presentadores carismáticos (**Don Nosti 📺** y **Chispita ✨**) que narran y comentan en tiempo real los momentos clave de la partida (inicio, tiradas altas/bajas, estrellas, trampas, duelos, últimos turnos, minijuegos y podio).
     - Implementada locución real en español mediante **Web Speech API (`window.speechSynthesis`)** con limpieza de emojis, voces/tonos diferenciados por personaje (`pitch`/`rate`) y cancelación automática al silenciar (`PartyAudio.toggle()`), manteniendo `playSpeakerVoice` como fallback en navegadores sin soporte.
+16. **Activación de Minijuegos Ocultos (`rebus` y `sharedwheel`) (v57):**
+    - Eliminado `hidden: true` de **`rebus`** (*Jeroglífico MSN*) y **`sharedwheel`** (*Ruleta de Pareja*) en `msn/minigames.js`, dejándolos visibles y jugables directamente desde el Salón de Juegos MSN.
+17. **La Ruleta Millennial — Especial 2 de Diciembre y 10 Premios (`msn/games/wheel.js`) (v58–v62):**
+    - Ampliada la ruleta a **10 gajos** conservando todos los premios originales más `📱 iPhone 17`, `💩 Una caca`, `🏝️ Viaje a Maldivas` y `🧽 Fregar 1 mes`.
+    - **Modo Especial 2 de Diciembre (`getMonth() === 11 && getDate() === 2`):** Solo ese día, las **3 primeras tiradas** aterrizan de forma orgánica y garantizada en `🍽️ Vale por una comida` → `👑 Tú Mandas 24h` → `✈️ Escapada juntos`, mostrando al final el resumen de los 3 regalos. En cualquier otra fecha (o a partir de la 4ª tirada), gira de forma 100% aleatoria.
+18. **Renovación Táctica de Hundir la Flota (`msn/games/battleship.js`) (v63–v66):**
+    - **Tablero `10×10` (100 casillas) adaptado a móvil:** Coordenadas `A–J` / `1–10` y **6 barcos** (`4 + 3 + 3 + 2 + 2 + 1 = 15` casillas). Diseño asimétrico con **mini-radar compacto superior** (ampliable con `🔍`) y **radar de ataque táctil inferior** para ver ambos mapas a la vez sin scroll.
+    - **🚀 Super Torpedo (1 por ronda):** Disparo en cruz de punta a punta con animación de onda expansiva en cascada, temblor del tablero y vibración háptica. Al usarlo, **siempre pasa el turno** tras resolver los impactos (salvo victoria inmediata).
+    - **📡 Sonar Escáner `3×3`:** Escanea una zona `3×3` revelando cuántas casillas de barco hay ocultas sin gastar el turno (1 uso inicial + **1 uso extra al hundir el ⚓ Submarino Espía de 1 casilla**).
+    - **💣 Mina Naval Defensiva:** 1 mina oculta en tu océano; si el rival dispara encima, **pierde el turno** y sufre **1 impacto automático aleatorio en uno de sus barcos intactos** (revelando su posición en el radar).
+    - **📊 Barra de Flota Enemiga:** Muestra los 6 barcos del rival y los tacha conforme son hundidos. Todo sincronizado tanto contra **Chimpi IA** como en **Modo Live P2P (WebRTC)**.
+19. **Dos Nuevos Minijuegos de Buscaminas 1 vs 1 (v67):**
+    - **`msn/games/minesflags.js` (`💣 Buscaminas: Caza de Minas`):** Clásico *Minesweeper Flags* de MSN Messenger 2005 en tablero compartido `10×10` con **21 minas**. Quien encuentra una mina suma punto y **repite turno**; quien abre casilla segura (con cascada en ceros) pasa el turno. Gana el primero en cazar **11 minas** (con IA deductiva y P2P WebRTC).
+    - **`msn/games/minesrace.js` (`⚡ Buscaminas Turbo 1v1`):** Carrera paralela en tiempo real sobre el **mismo tablero `9×9` (12 minas)** generado mediante semilla determinista (`Mulberry32`). Incluye selector **👆 Destapar / 🚩 Bandera**, penalización de **3.5s congelado** al pisar mina, envío de **🌫️ Niebla de 2s** al rival en cascadas grandes (≥ 8 casillas), barra de progreso en vivo (vs Chimpi IA o P2P WebRTC) y **Modo Solitario Contrarreloj** con cronómetro y récord personal en `localStorage`.
