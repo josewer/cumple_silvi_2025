@@ -391,14 +391,16 @@ var MSN_GAMES_CATALOG = [
     title: 'Buscaminas: Caza de Minas',
     desc: 'Clásico MSN: ¡Encuentra 11 minas antes que tu rival! 💣',
     icon: '💣',
-    fn: 'openMinesFlagsGame'
+    fn: 'openMinesFlagsGame',
+    hidden: true
   },
   {
     id: 'minesrace',
     title: 'Buscaminas Turbo 1v1',
     desc: 'Carrera paralela 9×9: despeja el tablero antes que nadie ⚡',
     icon: '⚡',
-    fn: 'openMinesRaceGame'
+    fn: 'openMinesRaceGame',
+    hidden: true
   }
 ];
 

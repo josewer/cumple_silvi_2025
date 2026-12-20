@@ -1,5 +1,5 @@
-// Service Worker v68 - Chimpi & Pinchi Party 3D Deluxe (Buscaminas Turbo con Modo Solitario Contrarreloj)
-const CACHE_NAME = 'msn-pinchi-v68';
+// Service Worker v81 - Chimpi & Pinchi Party 3D Deluxe (Guirnalda de Bolas Visible Bajo Cabecera)
+const CACHE_NAME = 'msn-pinchi-v81';
 
 const CORE_ASSETS = [
   './',
@@ -7,6 +7,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './minigames.js',
   './live_chimpi.js',
+  './christmas_fx.js',
   // Chimpi & Pinchi Party 3D (Juego Completo a Pantalla Completa)
   './party/index.html',
   './party/css/party.css',

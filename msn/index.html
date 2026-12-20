@@ -32,6 +32,7 @@
       margin: 0;
       padding: 0;
       height: 100%;
+      overflow-x: hidden;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background: var(--bg);
     }
@@ -41,6 +42,7 @@
       flex-direction: column;
       height: 100%;
       width: 100%;
+      box-sizing: border-box;
       background: var(--bg);
       /* usa la variable del tema */
       overflow: hidden;
@@ -1258,6 +1260,30 @@
       }
     }
   </style>
+  <style>
+    /* Estética Noche Fría de Invierno (sin alterar anchos ni causar scroll lateral) */
+    body.theme-navidad .chat-box {
+      background: linear-gradient(180deg, #0b192c 0%, #132c4d 60%, #1b3f6e 100%);
+    }
+    body.theme-navidad .nick {
+      color: #bae6fd;
+    }
+    body.theme-navidad .message.aviso {
+      color: #e0f2fe;
+    }
+    body.theme-navidad .avatar-top,
+    body.theme-navidad .avatar-bottom {
+      border-color: #bae6fd;
+      box-shadow: 0 -4px 0 0 rgba(255, 255, 255, 0.92), 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    body.theme-navidad .controls {
+      border-radius: 0;
+    }
+    body.theme-navidad .input-area {
+      position: relative;
+      border-top: 4px solid rgba(224, 242, 254, 0.95);
+    }
+  </style>
 </head>
 
 <body>
@@ -1351,6 +1377,7 @@
         <select id="themeSelect">
           <option value="original">MSN 7.0</option>
           <option value="verde">MSN 8.0</option>
+          <option value="navidad">🎄 Navidad</option>
         </select>
       </label>
     </div>
@@ -1440,6 +1467,17 @@
         const splashWindow = document.getElementById('msnSplashWindow');
         const loveScreen = document.getElementById('msnLoveScreen');
         if (!splash) return;
+
+        // En fechas navideñas (8 dic - 7 ene), cambiar el mensaje intermedio en color negro
+        const nowSplash = new Date();
+        const isXmasSplash = (nowSplash.getMonth() === 11 && nowSplash.getDate() >= 8) || (nowSplash.getMonth() === 0 && nowSplash.getDate() <= 7);
+        if (isXmasSplash && loveScreen) {
+          const loveTextEl = loveScreen.querySelector('.msn-love-text');
+          if (loveTextEl) {
+            loveTextEl.textContent = '🎄 ¡Feliz Navidad! Chimpi te quiere ❤️';
+            loveTextEl.style.color = '#000000';
+          }
+        }
 
         // Acorde sutil retro con Web Audio API (no intrusivo / sin romper si el navegador bloquea autoplay)
         try {
@@ -1563,17 +1601,41 @@
           '--text': '#000',
           '--pinchi-bg': '#f0f0f0',
           '--chimpy-bg': '#ffffff'
+        },
+        navidad: {
+          '--accent': '#1d4ed8',
+          '--accent-dark': '#0b192c',
+          '--bg': '#0f2544',
+          '--card': '#ffffff',
+          '--text': '#0f172a',
+          '--pinchi-bg': '#eff6ff',
+          '--chimpy-bg': '#ffffff'
         }
       };
 
+      function isChristmasDates() {
+        const now = new Date();
+        const m = now.getMonth();
+        const d = now.getDate();
+        return (m === 11 && d >= 8) || (m === 0 && d <= 7);
+      }
 
       function applyTheme(name) {
-        const theme = themes[name];
+        const theme = themes[name] || themes.original;
         for (const varName in theme) {
           document.documentElement.style.setProperty(varName, theme[varName]);
         }
+        document.body.classList.toggle('theme-navidad', name === 'navidad');
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) {
+          metaTheme.setAttribute('content', theme['--accent-dark'] || theme['--accent'] || '#0078d7');
+        }
+        if (themeSelect && themeSelect.value !== name) {
+          themeSelect.value = name;
+        }
       }
-      applyTheme('original');
+      const defaultTheme = isChristmasDates() ? 'navidad' : 'original';
+      applyTheme(defaultTheme);
       themeSelect.addEventListener('change', e => applyTheme(e.target.value));
 
       const NICKS = { pinchi: 'Pinchi', chimpy: 'Chimpi' };
@@ -2535,6 +2597,7 @@
     <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="./turn_config.local.js" onerror="/* Opcional: solo existe en local */"></script>
     <script src="./live_chimpi.js"></script>
+    <script src="./christmas_fx.js"></script>
 </body>
 
 </html>
