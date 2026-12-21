@@ -70,7 +70,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
-      padding: 12px 20px 12px 12px;
+      padding: 12px;
       overflow-y: auto;
       overflow-x: hidden;
       position: relative;
@@ -78,6 +78,7 @@
 
     .avatar-top,
     .avatar-bottom {
+      display: none;
       position: fixed;
       right: 20px;
       width: 120px;
@@ -304,12 +305,130 @@
       word-wrap: break-word;
     }
 
-    /* Header móvil y avatares adaptados */
+    /* Header y avatares adaptados (escritorio y móvil) */
     .mobile-header-bar {
-      display: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.6);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+      backdrop-filter: blur(4px);
+    }
+    .mobile-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      background-size: cover;
+      background-position: center;
+      background-color: #ddd;
+      flex-shrink: 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .mobile-avatar:hover {
+      transform: scale(1.06);
+    }
+    .mobile-contact-info {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .mobile-contact-name {
+      font-weight: bold;
+      font-size: 14px;
+      color: #111;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-badge {
+      font-size: 11px;
+      color: var(--accent-dark);
+      font-weight: normal;
+    }
+    .mobile-contact-status {
+      font-size: 12px;
+      color: #555;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .mobile-avatar-pinchi {
-      display: none;
+      display: block;
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      background-size: cover;
+      background-position: center;
+      background-color: #ddd;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .mobile-avatar-pinchi:hover {
+      transform: scale(1.08);
+    }
+    .avatar-lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 18, 36, 0.82);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+    .avatar-lightbox-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      max-width: 90vw;
+      cursor: default;
+    }
+    .avatar-lightbox-img {
+      max-width: 88vw;
+      max-height: 75vh;
+      border-radius: 12px;
+      border: 3px solid #fff;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      object-fit: contain;
+      background: #1e293b;
+    }
+    .avatar-lightbox-label {
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: bold;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .avatar-lightbox-close {
+      position: absolute;
+      top: -12px;
+      right: -12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: #dc2626;
+      color: #fff;
+      font-size: 18px;
+      font-weight: bold;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
     .msn-overlay-video {
@@ -813,71 +932,11 @@
     }
 
     @media (max-width: 768px) {
-      .avatar-top,
-      .avatar-bottom {
-        display: none !important;
-      }
-      .mobile-header-bar {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 8px 12px;
-        background: rgba(255, 255, 255, 0.6);
-        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-        backdrop-filter: blur(4px);
-      }
-      .mobile-avatar {
-        width: 50px;
-        height: 50px;
-        border-radius: 6px;
-        border: 2px solid var(--accent);
-        background-size: cover;
-        background-position: center;
-        background-color: #ddd;
-        flex-shrink: 0;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.15);
-      }
-      .mobile-contact-info {
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-      }
-      .mobile-contact-name {
-        font-weight: bold;
-        font-size: 14px;
-        color: #111;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-      }
-      .status-badge {
-        font-size: 11px;
-        color: var(--accent-dark);
-        font-weight: normal;
-      }
-      .mobile-contact-status {
-        font-size: 12px;
-        color: #555;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
       .chat-box {
         padding: 10px 12px 10px 12px !important;
       }
       .message-container {
         max-width: 90% !important;
-      }
-      .mobile-avatar-pinchi {
-        display: block;
-        width: 38px;
-        height: 38px;
-        border-radius: 6px;
-        border: 2px solid var(--accent);
-        background-size: cover;
-        background-position: center;
-        background-color: #ddd;
-        flex-shrink: 0;
       }
       .controls {
         gap: 10px;
@@ -1457,6 +1516,15 @@
         <button id="closeGameBtn" class="game-close-btn" type="button">&times;</button>
       </div>
       <div id="gameContent" class="game-content"></div>
+    </div>
+  </div>
+
+  <!-- Visor ampliado de avatares -->
+  <div id="avatarLightbox" class="avatar-lightbox" style="display:none;">
+    <div class="avatar-lightbox-card">
+      <button id="avatarLightboxClose" class="avatar-lightbox-close" type="button" title="Cerrar">&times;</button>
+      <img id="avatarLightboxImg" class="avatar-lightbox-img" src="" alt="Avatar ampliado" />
+      <div id="avatarLightboxLabel" class="avatar-lightbox-label"></div>
     </div>
   </div>
 
@@ -2571,6 +2639,50 @@
         if (mobileAvatarChimpi) mobileAvatarChimpi.style.backgroundImage = `url('${chimpiImg}')`;
         if (mobileAvatarPinchi) mobileAvatarPinchi.style.backgroundImage = `url('${pinchiImg}')`;
       }
+
+      // Ampliar avatar al hacer clic/toque
+      (function initAvatarLightbox() {
+        const lightbox = document.getElementById('avatarLightbox');
+        const lightboxImg = document.getElementById('avatarLightboxImg');
+        const lightboxLabel = document.getElementById('avatarLightboxLabel');
+        const closeBtn = document.getElementById('avatarLightboxClose');
+
+        function openAvatarLightbox(el, label) {
+          if (!el || !lightbox || !lightboxImg) return;
+          const bg = getComputedStyle(el).backgroundImage;
+          const match = bg && bg.match(/url\(["']?([^"')]+)["']?\)/);
+          if (!match || !match[1]) return;
+          lightboxImg.src = match[1];
+          if (lightboxLabel) lightboxLabel.textContent = label || '';
+          lightbox.style.display = 'flex';
+        }
+
+        function closeAvatarLightbox() {
+          if (lightbox) lightbox.style.display = 'none';
+        }
+
+        const chimpiEl = document.querySelector('.mobile-avatar-chimpi');
+        const pinchiEl = document.querySelector('.mobile-avatar-pinchi');
+        if (chimpiEl) {
+          chimpiEl.title = 'Pulsa para ampliar';
+          chimpiEl.addEventListener('click', () => openAvatarLightbox(chimpiEl, 'Chimpi 🐷'));
+        }
+        if (pinchiEl) {
+          pinchiEl.title = 'Pulsa para ampliar';
+          pinchiEl.addEventListener('click', () => openAvatarLightbox(pinchiEl, 'Pinchi 🐧'));
+        }
+        if (closeBtn) closeBtn.addEventListener('click', closeAvatarLightbox);
+        if (lightbox) {
+          lightbox.addEventListener('click', (e) => {
+            if (e.target === lightbox) closeAvatarLightbox();
+          });
+        }
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && lightbox && lightbox.style.display === 'flex') {
+            closeAvatarLightbox();
+          }
+        });
+      })();
 
 
 
