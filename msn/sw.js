@@ -59,6 +59,12 @@ const CORE_ASSETS = [
   './games/worms.js',
   './games/minesflags.js',
   './games/minesrace.js',
+  './games/charts/complicated.js',
+  './games/charts/system_of_a_down.js',
+  './games/charts/sum_41.js',
+  './games/charts/linkin_park.js',
+  './games/charts/the_killers.js',
+  './games/guitarhero.js',
   // CDN externa para modo WebRTC
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // Recursos visuales, avatares e interfaz
@@ -109,7 +115,11 @@ const CORE_ASSETS = [
   './resources/oreja.mp3',
   './resources/pajararia_transilvania.mp3',
   './resources/rihanna.mp3',
-  './resources/safriduo.mp3'
+  './resources/safriduo.mp3',
+  './resources/system_of_a_down.mp3',
+  './resources/sum_41.mp3',
+  './resources/linkin_park.mp3',
+  './resources/the_killers.mp3'
 ];
 
 // 1. INSTALACIÓN: Precacheo tolerante a fallos de todos los recursos

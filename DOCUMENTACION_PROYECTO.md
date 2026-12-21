@@ -318,3 +318,47 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
     - Incluye **50 copos-estrella cristalinos blancos** cayendo y girando suavemente (`drawSnowStar`), **estela de nieve** al mover el ratón o el dedo (`mousemove` / `touchmove`), **26 estrellas titilando** en el fondo, **estrellas fugaces rápidas** y un **cometa realista** (coma radial + doble cola de polvo e iónica + partículas), **bolas de Navidad colgantes** arriba con balanceo suave, **guirnalda inferior de luces navideñas parpadeantes** sobre el **manto de nieve acumulada** (`30px`), **cenefa de escarcha estática** arriba y adornos (`🎄` y `⛄`).
     - Tema **`Navidad`** en `#themeSelect` (`msn/index.html`, sin icono) ligado dinámicamente a `window.ChristmasFX.setActive(name === 'navidad')`: todos los efectos navideños (copos-estrella, cometa, estrellas fugaces, estrellas fijas, luces y bolas de Navidad) se activan al elegir `Navidad` y desaparecen al cambiar a `MSN 7.0` / `MSN 8.0`; se selecciona por defecto automáticamente en fechas navideñas (`8 dic – 7 ene`).
     - **Mensaje intermedio navideño (`v78`):** En `#msnLoveScreen` (`msn/index.html`), durante las fechas navideñas (`8 dic – 7 ene`) se mantiene intacta la ventana de carga y cambia el mensaje intermedio a `"🎄 ¡Feliz Navidad! Chimpi te quiere ❤️"` en color negro (`#000000`).
+21. **Optimización de PWA, Refactorización y Correcciones Generales (v88):**
+    - **Service Worker `v88` (`msn/sw.js`):** Actualizado `CACHE_NAME` a `'msn-pinchi-v88'`. Los archivos propios de código (`.js` y `.css`, además de `/party/` y HTML) pasan a estrategia **Network-First con fallback a caché**, mientras que la multimedia pesada (`.mp3`, `.mp4`, imágenes) mantiene **Cache-First**.
+    - **Aviso visual de nueva versión PWA (`msn/app.js` + `msn/styles.css`):** Listeners de `updatefound`, `statechange` (`'installed'`) y `controllerchange` cuando ya existe un `controller`, mostrando el toast flotante `#pwaUpdateToast` con botón **Actualizar** (`window.location.reload()`) y cierre manual.
+    - **Icono navideño en PWA (`msn/manifest.json` + `msn/index.html`):** Actualizadas las referencias de icono a `./resources/msn_navidad_logo.png`.
+    - **Refactorización de `msn/index.html`:** Reducido de **2.726 → 241 líneas** extrayendo los estilos inline a **`msn/styles.css`** y la lógica inline a **`msn/app.js`** (ambos precacheados en `CORE_ASSETS`).
+    - **Avatares unificados Escritorio/Móvil + Visor ampliado (`msn/styles.css` + `msn/index.html` + `msn/app.js`):** Ocultados `.avatar-top`/`.avatar-bottom` flotantes en escritorio, activando `.mobile-header-bar` y `.mobile-avatar-pinchi` en todas las resoluciones. Añadido `#avatarLightbox` para ampliar cualquiera de los dos avatares al pulsar/tocar (cierre por `×`, fondo o `Escape`).
+    - **Fix de scroll horizontal en Tema Navidad (`msn/styles.css` + `msn/christmas_fx.js`):** Añadido `overflow-x: hidden;` a `.chat-box` y ajustados `.xmas-top-rope` y `.xmas-ornaments-bar` a `left: 0; right: 0;`.
+    - **Salón de Juegos organizado (`msn/minigames.js`):** Añadido buscador en tiempo real (`#hubSearchInput`), pestañas por categoría (`Todos`, `⭐ Favoritos`, `🟢 En línea`, `🕹️ Arcade`, `🧠 Mesa`, `🎁 Pareja`) vía `HUB_GAME_CATEGORIES`, favoritos (`msn_games_favorites`) y últimos 3 jugados (`msn_games_recent`) en `localStorage`. Corregida la descripción de *Hundir la Flota* (`6x6` → `10×10`). Desbloqueado **`synctest`** (*Desafío Telepático*); **`snowbattle`** y **`worms`** permanecen ocultos (`hidden: true`).
+    - **Buscaminas Turbo (`msn/games/minesrace.js`):** Cuando no está en modo Live (`!isLive`) y no se pasa `initialSoloMode`, arranca por defecto en **modo Solitario** (`soloMode = true`) en lugar de vs Chimpi IA.
+    - **Hundir la Flota (`msn/games/battleship.js`):**
+      - Nuevo estado de casilla `'mine'` (`.bs-cell.mine-exploded`, icono `💣`) visible tanto en el tablero de defensa como en el radar de ataque del rival (en IA y P2P, disparo normal y Super Torpedo) en lugar de mostrar `💧`.
+      - Pista del **Sonar `3×3`** cuando la casilla central cae justo encima de un barco intacto (`onShip` / `sonarOnShip`): estilo `.bs-cell.sonar-hint.sonar-on-ship` (naranja `#c2410c` / borde `#fbbf24`) y aviso `📡🎯 ¡SONAR 3×3 SOBRE OBJETIVO!`.
+    - **Renombrado de recurso con espacio:** `msn/resources/backstreet _boys.mp3` renombrado a `msn/resources/backstreet_boys.mp3` y actualizado en `msn/app.js` y `msn/sw.js`.
+
+22. **Nuevo Minijuego: Guitar Hero MSN (`msn/games/guitarhero.js` + `msn/games/charts/complicated.js`) (v88):**
+    - **Análisis real del audio completo (`msn/resources/avril_avigne.mp3`):**
+      - Decodificado con `ffmpeg` a PCM mono `22050 Hz` en 3 bandas: completa, graves (`<220 Hz`) y medios (`300–3200 Hz`).
+      - **Duración exacta:** `253.49 s` (`4:13`).
+      - **Tempo (BPM) detectado por autocorrelación:** **`77.75 BPM`** (pulso principal) / **`155.5 BPM`** (corcheas), fase `0.210 s`.
+      - **Mapa energético:** `0–20 s` Intro acústica/voz (sin batería; aviso visual en pantalla `"🎸 ¡Prepárate! El ritmo entra en Xs..."`) · `20–60 s` Estrofa 1 · `60–70 s` Pre-estribillo 1 · `70–96 s` Estribillo 1 · `96–120 s` Estrofa 2 · `120–170 s` Pre-estribillo 2 + Estribillo 2 · `170–200 s` Puente · `200–242 s` Estribillo final · `242–250 s` Outro (hasta silencio final `250–253.5 s`).
+    - **Chart modular (`msn/games/charts/complicated.js`):** Expone `window.GH_CHARTS.complicated` con formato extensible `{ t, lane, dur? }` (notas desde `20.274 s` hasta `247.155 s`):
+      - **Fácil (`easy`):** 3 carriles (`A`/`S`/`D` o `J`/`K`/`L`), **205 notas** (30 largas, 0 acordes), `scrollTime: 2.15s`, ventana `±85/155 ms`.
+      - **Medio (`medium`):** 4 carriles (`D`/`F`/`J`/`K`), **382 notas** (34 largas, 22 acordes dobles en estribillos), `scrollTime: 1.75s`, ventana `±70/125 ms`.
+      - **Difícil (`hard`):** 5 carriles (`A`/`S`/`D`/`F`/`G` o `1`–`5`), **530 notas** (22 largas, 40 acordes dobles en estribillos), `scrollTime: 1.45s`, ventana `±58/105 ms`.
+    - **Motor modular multi-banda (`msn/games/guitarhero.js`):**
+      - Selector de **Grupo / Banda** (`#ghBandSelect`) y de **Canción** (`#ghSongSelect`) agrupados automáticamente por `chart.artist` desde `window.GH_CHARTS`.
+    - **Catálogo de canciones:**
+      1. **Avril Lavigne — *Complicated*** (`msn/games/charts/complicated.js`): `253.49 s`, `77.75 BPM`, notas desde `20.044 s` (Fácil `182`, Medio `403`, Difícil `546`).
+      2. **System of a Down — *Chop Suey!*** (`msn/games/charts/system_of_a_down.js`): `210.91 s`, `129.5 BPM`, notas desde `8.112 s` (entrada bajo/bombo) y explosión en `16.0 s` (Fácil `155`, Medio `318`, Difícil `559`). Cargado en `msn/index.html` y precacheado junto a `./resources/system_of_a_down.mp3` en `msn/sw.js`.
+      3. **Sum 41 — *Still Waiting*** (`msn/games/charts/sum_41.js`): `163.27 s`, `95.0 BPM`, notas desde el arranque (`0.718 s` en Medio/Difícil, `2.295 s` en Fácil) hasta `159.3 s` (Fácil `126`, Medio `258`, Difícil `413`). Cargado en `msn/index.html` y precacheado junto a `./resources/sum_41.mp3` en `msn/sw.js`.
+      4. **Linkin Park — *Faint*** (`msn/games/charts/linkin_park.js`): `168.33 s`, `89.5 BPM`, notas desde la explosión en `16.0–16.5 s` hasta `159.5 s` (Fácil `104`, Medio `250`, Difícil `476`). Cargado en `msn/index.html` y precacheado junto a `./resources/linkin_park.mp3` en `msn/sw.js`.
+      5. **The Killers — *Mr. Brightside*** (`msn/games/charts/the_killers.js`): `227.63 s`, `145.0 BPM`, notas desde `1.437 s` (riff/platillos iniciales y entrada de batería en `10.5 s`) hasta `222.5 s` (Fácil `172`, Medio `401`, Difícil `592`). Cargado en `msn/index.html` y precacheado junto a `./resources/the_killers.mp3` en `msn/sw.js`.
+      - Sincronización en tiempo real contra `audio.currentTime` (sin `setInterval` para notas) + **calibración manual de Offset (`-200` a `+200 ms`)** persistida en `localStorage` (`msn_gh_offset_ms`).
+      - Canvas 2D con mástil en perspectiva, líneas de pulso al BPM real (`chart.bpm` / `chart.phaseSec`), barra conectora visual para acordes dobles, colas brillantes para notas largas (con puntos continuos de sustain), partículas de chispas y juicios `PERFECT!` / `GREAT` / `MISS`.
+      - **Controles multitáctiles** (`pointerdown` / `pointerup` / `pointercancel` con `touch-action: none`) para tocar acordes dobles en móvil y soporte de teclado en PC (`ev.repeat` ignorado).
+      - **HUD Pinchi 🐧 & Chimpi 🐷**, combo, *Rock Meter*, juicios en español (**`¡PERFECTO!`** 100 pts, **`¡GENIAL!`** 60 pts, **`¡BIEN!`** 30 pts, **`¡FALLO!`** 0 pts), récords por canción y dificultad en `localStorage` (`msn_gh_best_<chartId>_<diff>`) con rangos `S` / `A` / `B` / `C`.
+      - **Sistema de 5 niveles de Overdrive (de 10 en 10 hasta combo 50):**
+        - Combo `10–19`: **⚡ ¡SUBIDÓN!** (`⚡×2`)
+        - Combo `20–29`: **🔥 ¡SÚPER SUBIDÓN!** (`🔥×3`)
+        - Combo `30–39`: **👑 ¡MODO LEYENDA!** (`👑×4`)
+        - Combo `40–49`: **🤘 ¡DIOS DEL ROCK!** (`🤘×5`)
+        - Combo `50+`: **☄️ ¡DIOS SUPREMO!** (`☄️×6`, escenario supernova arcoíris, 4 focos, lluvia de chispas, líneas de velocidad y tormenta eléctrica)
+      - **Modo Solitario total** (sin CPU), con hooks `window._ghCallbacks` (`onScore`, `onFinish`) preparados para añadir duelo P2P posteriormente.
+      - Registrado como **`Guitar Hero MSN`** (`guitarhero`) en `MSN_GAMES_CATALOG` y `HUB_GAME_CATEGORIES` (`'arcade'`) en `msn/minigames.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.

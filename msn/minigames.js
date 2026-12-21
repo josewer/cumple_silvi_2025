@@ -398,6 +398,13 @@ var MSN_GAMES_CATALOG = [
     desc: 'Carrera paralela 9×9: despeja el tablero antes que nadie ⚡',
     icon: '⚡',
     fn: 'openMinesRaceGame'
+  },
+  {
+    id: 'guitarhero',
+    title: 'Guitar Hero MSN',
+    desc: 'Toca canciones al ritmo real (3, 4 o 5 carriles) 🎸',
+    icon: '🎸',
+    fn: 'openGuitarHeroGame'
   }
 ];
 
@@ -436,6 +443,7 @@ var HUB_GAME_CATEGORIES = {
   rebus: 'board',
   minesflags: 'board',
   minesrace: 'board',
+  guitarhero: 'arcade',
   scratch: 'special',
   wheel: 'special',
   quiz: 'special',
