@@ -391,16 +391,14 @@ var MSN_GAMES_CATALOG = [
     title: 'Buscaminas: Caza de Minas',
     desc: 'Clásico MSN: ¡Encuentra 11 minas antes que tu rival! 💣',
     icon: '💣',
-    fn: 'openMinesFlagsGame',
-    hidden: true
+    fn: 'openMinesFlagsGame'
   },
   {
     id: 'minesrace',
     title: 'Buscaminas Turbo 1v1',
     desc: 'Carrera paralela 9×9: despeja el tablero antes que nadie ⚡',
     icon: '⚡',
-    fn: 'openMinesRaceGame',
-    hidden: true
+    fn: 'openMinesRaceGame'
   }
 ];
 
@@ -417,8 +415,99 @@ window.isPartyDevUnlocked = isPartyDevUnlocked;
 // -----------------------------------------------------------------------------
 // SALÓN DE JUEGOS MSN (HUB CENTRAL)
 // -----------------------------------------------------------------------------
+var HUB_GAME_CATEGORIES = {
+  penguin: 'arcade',
+  runner: 'arcade',
+  catcher: 'arcade',
+  feedpig: 'arcade',
+  brick: 'arcade',
+  bubbles: 'arcade',
+  buzzduel: 'arcade',
+  tugofwar: 'arcade',
+  airhockey: 'arcade',
+  snowbattle: 'arcade',
+  worms: 'arcade',
+  memory: 'board',
+  tictactoe: 'board',
+  puzzle: 'board',
+  simon: 'board',
+  hangman: 'board',
+  battleship: 'board',
+  connect4: 'board',
+  rebus: 'board',
+  minesflags: 'board',
+  minesrace: 'board',
+  scratch: 'special',
+  wheel: 'special',
+  quiz: 'special',
+  whiteboard: 'special',
+  synctest: 'special',
+  sharedwheel: 'special'
+};
+
+function getHubFavorites() {
+  try {
+    var raw = localStorage.getItem('msn_games_favorites');
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function toggleHubFavorite(gameId) {
+  var favs = getHubFavorites();
+  var idx = favs.indexOf(gameId);
+  if (idx === -1) favs.unshift(gameId);
+  else favs.splice(idx, 1);
+  try { localStorage.setItem('msn_games_favorites', JSON.stringify(favs)); } catch (e) {}
+  return favs;
+}
+
+function getHubRecentGames() {
+  try {
+    var raw = localStorage.getItem('msn_games_recent');
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function recordHubRecentGame(gameId) {
+  if (!gameId || gameId === 'party3d') return;
+  var recent = getHubRecentGames().filter(function(id) { return id !== gameId; });
+  recent.unshift(gameId);
+  if (recent.length > 3) recent = recent.slice(0, 3);
+  try { localStorage.setItem('msn_games_recent', JSON.stringify(recent)); } catch (e) {}
+}
+
+function ensureHubOrganizeStyles() {
+  if (document.getElementById('msnGamesHubOrganizeCss')) return;
+  var style = document.createElement('style');
+  style.id = 'msnGamesHubOrganizeCss';
+  style.textContent =
+    '.hub-toolbar{display:flex;flex-direction:column;gap:7px;margin-bottom:9px;}' +
+    '.hub-search-wrap{position:relative;display:flex;align-items:center;}' +
+    '.hub-search-input{width:100%;box-sizing:border-box;padding:7px 28px 7px 10px;border:1.5px solid #93c5fd;border-radius:8px;font-size:12.5px;background:#fff;color:#1e293b;outline:none;}' +
+    '.hub-search-input:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,0.15);}' +
+    '.hub-search-clear{position:absolute;right:7px;background:none;border:none;color:#64748b;font-size:13px;cursor:pointer;padding:2px 4px;display:none;}' +
+    '.hub-cat-bar{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;}' +
+    '.hub-cat-btn{border:1px solid #cbd5e1;background:#f8fafc;color:#334155;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:700;cursor:pointer;transition:all 0.15s;}' +
+    '.hub-cat-btn:hover{background:#e2e8f0;}' +
+    '.hub-cat-btn.active{background:#0284c7;color:#fff;border-color:#0369a1;box-shadow:0 1px 4px rgba(2,132,199,0.28);}' +
+    '.hub-recent-strip{background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:6px 8px;margin-bottom:8px;}' +
+    '.hub-recent-title{font-size:10.5px;font-weight:800;color:#0369a1;margin-bottom:5px;display:flex;align-items:center;gap:4px;}' +
+    '.hub-recent-list{display:flex;gap:6px;flex-wrap:wrap;}' +
+    '.hub-recent-chip{display:inline-flex;align-items:center;gap:4px;background:#fff;border:1px solid #7dd3fc;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:700;color:#0f172a;cursor:pointer;transition:transform 0.1s,background 0.15s;}' +
+    '.hub-recent-chip:hover{background:#e0f2fe;transform:translateY(-1px);}' +
+    '.game-hub-card{position:relative;}' +
+    '.hub-fav-btn{position:absolute;top:5px;left:6px;background:rgba(255,255,255,0.82);border:1px solid #e2e8f0;border-radius:999px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;font-size:11px;line-height:1;cursor:pointer;padding:0;color:#94a3b8;z-index:2;transition:transform 0.12s;}' +
+    '.hub-fav-btn:hover{transform:scale(1.15);}' +
+    '.hub-fav-btn.is-fav{color:#f59e0b;border-color:#fcd34d;background:#fef3c7;}' +
+    '.hub-empty-msg{grid-column:1 / -1;text-align:center;padding:18px 10px;color:#64748b;font-size:12.5px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;}';
+  document.head.appendChild(style);
+}
+
 function openGamesHub() {
   closeGameModal();
+  ensureHubOrganizeStyles();
 
   var modal = window.gameModal || document.getElementById('gameModal');
   var title = window.gameTitle || document.getElementById('gameTitle');
@@ -427,103 +516,227 @@ function openGamesHub() {
   if (title) title.textContent = '🎮 MSN Games - Salón de Juegos Retro';
 
   var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace'];
-
   var visibleCatalog = MSN_GAMES_CATALOG.filter(function(g) { return !g.hidden; });
-
   var unlocked3D = isPartyDevUnlocked();
 
-  var cardsHtml = visibleCatalog.map(function(g) {
-    if (g.featured3D) {
-      if (!unlocked3D) {
-        // Modo discreto "En obras" para producción: oculta el título real y solo se desbloquea con 10 toques
+  var activeCategory = 'all';
+  var searchQuery = '';
+
+  function launchCatalogGame(g) {
+    if (g.id === 'party3d' && !isPartyDevUnlocked()) {
+      window._partyClickCount = (window._partyClickCount || 0) + 1;
+      if (window._partyClickCount >= 10) {
+        try { window.sessionStorage.setItem('party3d_dev_unlocked', '1'); } catch (e) {}
+        playRetroTone(587.33, 'triangle', 0.12);
+        setTimeout(function() { playRetroTone(880, 'triangle', 0.28); }, 120);
+        openGamesHub();
+        var activeP2P = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) ? window.liveChimpi.conn : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
+        if (activeP2P && liveGameIds.indexOf(g.id) !== -1) {
+          showLiveGameChoice(g);
+        } else {
+          openParty3DLauncher();
+        }
+      } else {
+        playRetroTone(150, 'sine', 0.05);
+      }
+      return;
+    }
+
+    playRetroTone(440, 'triangle', 0.08);
+    recordHubRecentGame(g.id);
+
+    var conn = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) ? window.liveChimpi.conn : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
+    if (conn && liveGameIds.indexOf(g.id) !== -1) {
+      showLiveGameChoice(g);
+      return;
+    }
+
+    if (typeof window[g.fn] === 'function') {
+      window[g.fn]();
+    } else if (typeof window[g.fn] !== 'undefined') {
+      window[g.fn]();
+    } else {
+      console.warn('Función no encontrada:', g.fn);
+    }
+  }
+
+  function renderHubGrid() {
+    if (!content) return;
+    var favs = getHubFavorites();
+    var recents = getHubRecentGames();
+    var q = searchQuery.trim().toLowerCase();
+
+    var recentContainer = document.getElementById('hubRecentContainer');
+    if (recentContainer) {
+      var recentGames = recents
+        .map(function(id) { return visibleCatalog.find(function(g) { return g.id === id; }); })
+        .filter(Boolean);
+      if (activeCategory === 'all' && !q && recentGames.length > 0) {
+        recentContainer.innerHTML =
+          '<div class="hub-recent-strip">' +
+            '<div class="hub-recent-title">🕒 Jugados recientemente</div>' +
+            '<div class="hub-recent-list">' +
+              recentGames.map(function(g) {
+                return '<button type="button" class="hub-recent-chip" data-recent-id="' + g.id + '">' + g.icon + ' ' + g.title + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+        recentGames.forEach(function(g) {
+          var chip = recentContainer.querySelector('[data-recent-id="' + g.id + '"]');
+          if (chip) chip.addEventListener('click', function() { launchCatalogGame(g); });
+        });
+      } else {
+        recentContainer.innerHTML = '';
+      }
+    }
+
+    var filtered = visibleCatalog.filter(function(g) {
+      if (q) {
+        var hay = (g.title + ' ' + g.desc).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      if (activeCategory === 'favs') return favs.indexOf(g.id) !== -1;
+      if (activeCategory === 'live') return liveGameIds.indexOf(g.id) !== -1;
+      if (activeCategory === 'arcade' || activeCategory === 'board' || activeCategory === 'special') {
+        return HUB_GAME_CATEGORIES[g.id] === activeCategory;
+      }
+      return true;
+    });
+
+    var gridEl = document.getElementById('hubGamesGrid');
+    if (!gridEl) return;
+
+    if (filtered.length === 0) {
+      gridEl.innerHTML =
+        '<div class="hub-empty-msg">' +
+          (activeCategory === 'favs'
+            ? '⭐ Todavía no tienes favoritos. Pulsa la estrella ☆ en cualquier juego para guardarlo aquí.'
+            : '🔍 No se encontraron juegos con ese filtro.') +
+        '</div>';
+      return;
+    }
+
+    gridEl.innerHTML = filtered.map(function(g) {
+      if (g.featured3D) {
+        if (!unlocked3D) {
+          return (
+            '<div class="game-hub-card" data-game-id="' + g.id + '" style="grid-column: 1 / -1; background: linear-gradient(135deg, #1e2430 0%, #161a22 100%); border: 1px dashed #4b5563; opacity: 0.85; padding: 11px 14px; position: relative; cursor: pointer;">' +
+              '<span style="position:absolute;top:6px;right:8px;background:#374151;color:#9ca3af;font-size:9px;font-weight:900;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;">🔒 Próximamente</span>' +
+              '<div class="game-hub-icon" style="font-size:26px;opacity:0.7;">🔒</div>' +
+              '<div class="game-hub-info">' +
+                '<b style="color:#d1d5db;font-size:13px;">Nueva Sorpresa de Cumpleaños</b>' +
+                '<span style="color:#9ca3af;font-size:11px;display:block;margin-top:2px;">Zona en preparación para el gran día... 🚧</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }
         return (
-          '<div class="game-hub-card" data-game-id="' + g.id + '" style="grid-column: 1 / -1; background: linear-gradient(135deg, #1e2430 0%, #161a22 100%); border: 1px dashed #4b5563; opacity: 0.85; padding: 11px 14px; position: relative; cursor: pointer;">' +
-            '<span style="position:absolute;top:6px;right:8px;background:#374151;color:#9ca3af;font-size:9px;font-weight:900;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;">🔒 Próximamente</span>' +
-            '<div class="game-hub-icon" style="font-size:26px;opacity:0.7;">🔒</div>' +
+          '<div class="game-hub-card" data-game-id="' + g.id + '" style="grid-column: 1 / -1; background: linear-gradient(135deg, #0b1d3a 0%, #2a1252 60%, #4a0e4e 100%); border: 2px solid #ffd700; box-shadow: 0 4px 14px rgba(255, 215, 0, 0.35); padding: 12px 14px; position: relative;">' +
+            '<span style="position:absolute;top:6px;right:8px;background:linear-gradient(90deg,#ffd700,#ff8800);color:#220b00;font-size:9px;font-weight:900;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;">⭐ MODO DEV • ONLINE 3D</span>' +
+            '<div class="game-hub-icon" style="font-size:34px;filter:drop-shadow(0 2px 6px rgba(255,215,0,0.6));">🐧🎲🐷</div>' +
             '<div class="game-hub-info">' +
-              '<b style="color:#d1d5db;font-size:13px;">Nueva Sorpresa de Cumpleaños</b>' +
-              '<span style="color:#9ca3af;font-size:11px;display:block;margin-top:2px;">Zona en preparación para el gran día... 🚧</span>' +
+              '<b style="color:#ffe600;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,0.8);">' + g.title + '</b>' +
+              '<span style="color:#e0f2fe;font-size:11px;display:block;margin-top:2px;">' + g.desc + '</span>' +
             '</div>' +
           '</div>'
         );
       }
+      var isLiveSupported = liveGameIds.indexOf(g.id) !== -1;
+      var liveBadge = isLiveSupported ? '<span class="game-hub-badge-live">🟢 En línea</span>' : '';
+      var isFav = favs.indexOf(g.id) !== -1;
+      var favBtn = '<button type="button" class="hub-fav-btn' + (isFav ? ' is-fav' : '') + '" data-fav-id="' + g.id + '" title="' + (isFav ? 'Quitar de favoritos' : 'Añadir a favoritos') + '">' + (isFav ? '★' : '☆') + '</button>';
       return (
-        '<div class="game-hub-card" data-game-id="' + g.id + '" style="grid-column: 1 / -1; background: linear-gradient(135deg, #0b1d3a 0%, #2a1252 60%, #4a0e4e 100%); border: 2px solid #ffd700; box-shadow: 0 4px 14px rgba(255, 215, 0, 0.35); padding: 12px 14px; position: relative;">' +
-          '<span style="position:absolute;top:6px;right:8px;background:linear-gradient(90deg,#ffd700,#ff8800);color:#220b00;font-size:9px;font-weight:900;padding:2px 7px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;">⭐ MODO DEV • ONLINE 3D</span>' +
-          '<div class="game-hub-icon" style="font-size:34px;filter:drop-shadow(0 2px 6px rgba(255,215,0,0.6));">🐧🎲🐷</div>' +
+        '<div class="game-hub-card" data-game-id="' + g.id + '">' +
+          favBtn +
+          liveBadge +
+          '<div class="game-hub-icon">' + g.icon + '</div>' +
           '<div class="game-hub-info">' +
-            '<b style="color:#ffe600;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,0.8);">' + g.title + '</b>' +
-            '<span style="color:#e0f2fe;font-size:11px;display:block;margin-top:2px;">' + g.desc + '</span>' +
+            '<b>' + g.title + '</b>' +
+            '<span>' + g.desc + '</span>' +
           '</div>' +
         '</div>'
       );
-    }
-    var isLiveSupported = liveGameIds.indexOf(g.id) !== -1;
-    var liveBadge = isLiveSupported ? '<span class="game-hub-badge-live">🟢 En línea</span>' : '';
-    return (
-      '<div class="game-hub-card" data-game-id="' + g.id + '">' +
-        liveBadge +
-        '<div class="game-hub-icon">' + g.icon + '</div>' +
-        '<div class="game-hub-info">' +
-          '<b>' + g.title + '</b>' +
-          '<span>' + g.desc + '</span>' +
-        '</div>' +
-      '</div>'
-    );
-  }).join('');
+    }).join('');
+
+    filtered.forEach(function(g) {
+      var card = gridEl.querySelector('[data-game-id="' + g.id + '"]');
+      if (card) {
+        card.addEventListener('click', function() { launchCatalogGame(g); });
+      }
+      var favBtn = gridEl.querySelector('[data-fav-id="' + g.id + '"]');
+      if (favBtn) {
+        favBtn.addEventListener('click', function(ev) {
+          ev.stopPropagation();
+          toggleHubFavorite(g.id);
+          renderHubGrid();
+        });
+      }
+    });
+  }
 
   if (content) {
+    var categories = [
+      { id: 'all', label: 'Todos' },
+      { id: 'favs', label: '⭐ Favoritos' },
+      { id: 'live', label: '🟢 En línea' },
+      { id: 'arcade', label: '🕹️ Arcade' },
+      { id: 'board', label: '🧠 Mesa' },
+      { id: 'special', label: '🎁 Pareja' }
+    ];
+
     content.innerHTML =
       '<div style="font-size:13px;color:#333;margin-bottom:8px;text-align:center;">' +
         '¡Elige a qué minijuego quieres jugar! 🐧🐷✨' +
       '</div>' +
-      '<div class="games-hub-grid">' +
-        cardsHtml +
-      '</div>';
+      '<div class="hub-toolbar">' +
+        '<div class="hub-search-wrap">' +
+          '<input id="hubSearchInput" class="hub-search-input" type="text" placeholder="🔍 Buscar juego..." autocomplete="off" />' +
+          '<button id="hubSearchClear" class="hub-search-clear" type="button" title="Limpiar">✕</button>' +
+        '</div>' +
+        '<div class="hub-cat-bar" id="hubCatBar">' +
+          categories.map(function(c) {
+            return '<button type="button" class="hub-cat-btn' + (c.id === activeCategory ? ' active' : '') + '" data-cat="' + c.id + '">' + c.label + '</button>';
+          }).join('') +
+        '</div>' +
+      '</div>' +
+      '<div id="hubRecentContainer"></div>' +
+      '<div class="games-hub-grid" id="hubGamesGrid"></div>';
 
-    visibleCatalog.forEach(function(g) {
-      var card = content.querySelector('[data-game-id="' + g.id + '"]');
-      if (card) {
-        card.addEventListener('click', function() {
-          // Candado secreto de 10 toques para Chimpi & Pinchi Party 3D
-          if (g.id === 'party3d' && !isPartyDevUnlocked()) {
-            window._partyClickCount = (window._partyClickCount || 0) + 1;
-            if (window._partyClickCount >= 10) {
-              try { window.sessionStorage.setItem('party3d_dev_unlocked', '1'); } catch (e) {}
-              playRetroTone(587.33, 'triangle', 0.12);
-              setTimeout(function() { playRetroTone(880, 'triangle', 0.28); }, 120);
-              openGamesHub(); // Re-renderizar ya desbloqueado
-              var activeP2P = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) ? window.liveChimpi.conn : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
-              if (activeP2P && liveGameIds.indexOf(g.id) !== -1) {
-                showLiveGameChoice(g);
-              } else {
-                openParty3DLauncher();
-              }
-            } else {
-              playRetroTone(150, 'sine', 0.05); // Sonido metálico discreto de candado cerrado
-            }
-            return;
-          }
+    var searchInput = document.getElementById('hubSearchInput');
+    var clearBtn = document.getElementById('hubSearchClear');
+    if (searchInput) {
+      searchInput.addEventListener('input', function() {
+        searchQuery = searchInput.value;
+        if (clearBtn) clearBtn.style.display = searchQuery ? 'block' : 'none';
+        renderHubGrid();
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function() {
+        searchQuery = '';
+        if (searchInput) {
+          searchInput.value = '';
+          searchInput.focus();
+        }
+        clearBtn.style.display = 'none';
+        renderHubGrid();
+      });
+    }
 
-          playRetroTone(440, 'triangle', 0.08);
-
-          // Si el juego soporta modo Live y estamos en conexión P2P activa
-          var conn = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) ? window.liveChimpi.conn : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
-          if (conn && liveGameIds.indexOf(g.id) !== -1) {
-            showLiveGameChoice(g);
-            return;
-          }
-
-          if (typeof window[g.fn] === 'function') {
-            window[g.fn]();
-          } else if (typeof window[g.fn] !== 'undefined') {
-            window[g.fn]();
-          } else {
-            console.warn('Función no encontrada:', g.fn);
-          }
+    var catBar = document.getElementById('hubCatBar');
+    if (catBar) {
+      catBar.querySelectorAll('.hub-cat-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          activeCategory = btn.getAttribute('data-cat') || 'all';
+          catBar.querySelectorAll('.hub-cat-btn').forEach(function(b) {
+            b.classList.toggle('active', b === btn);
+          });
+          renderHubGrid();
         });
-      }
-    });
+      });
+    }
+
+    renderHubGrid();
   }
 
   if (modal) modal.style.display = 'flex';

@@ -12,9 +12,8 @@
     return (m === 11 && d >= 8) || (m === 0 && d <= 7);
   }
 
-  if (!isChristmasSeason()) return;
-
   var rootEl = null;
+  var garlandAnchor = null;
   var canvas = null;
   var ctx = null;
   var flakes = [];
@@ -27,6 +26,7 @@
   var trailFlakes = [];
   var lastTrailAt = 0;
   var animId = null;
+  var active = false;
   var FLAKES_COUNT = 50;
   var STARS_COUNT = 26;
 
@@ -40,8 +40,8 @@
       '.xmas-top-frost{position:absolute;top:0;left:0;right:0;height:20px;pointer-events:none;opacity:0.78;}' +
       '.xmas-top-frost svg{width:100%;height:100%;display:block;}' +
       '.xmas-garland-anchor{position:sticky;top:-12px;left:0;width:100%;height:0;overflow:visible;pointer-events:none;z-index:6;}' +
-      '.xmas-top-rope{position:absolute;top:0;left:-12px;right:-20px;height:18px;pointer-events:none;z-index:3;}' +
-      '.xmas-ornaments-bar{position:absolute;top:0;left:-10px;right:-16px;display:flex;justify-content:space-between;align-items:flex-start;padding:0 6px;pointer-events:none;z-index:4;}' +
+      '.xmas-top-rope{position:absolute;top:0;left:0;right:0;height:18px;pointer-events:none;z-index:3;}' +
+      '.xmas-ornaments-bar{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 6px;pointer-events:none;z-index:4;}' +
       '.xmas-ornament{display:flex;flex-direction:column;align-items:center;transform-origin:top center;animation:xmasSway 3.4s ease-in-out infinite alternate;}' +
       '.xmas-ornament:nth-child(2n){animation-duration:4.1s;animation-delay:0.5s;}' +
       '.xmas-ornament:nth-child(3n){animation-duration:3.8s;animation-delay:1.1s;}' +
@@ -143,7 +143,7 @@
   }
 
   function loop() {
-    if (!ctx || !canvas) return;
+    if (!active || !ctx || !canvas) return;
     if (document.hidden) {
       animId = requestAnimationFrame(loop);
       return;
@@ -365,7 +365,8 @@
     // Cuerda ondulada continua + muchas bolas de Navidad:
     // Si estamos en el chat MSN (.chat-box), cuelgan justo debajo de la cabecera sobre el cielo del chat
     var garlandHost = document.getElementById('chat') || rootEl;
-    var garlandAnchor = document.createElement('div');
+    garlandAnchor = document.createElement('div');
+    garlandAnchor.id = 'xmasGarlandAnchor';
     garlandAnchor.className = 'xmas-garland-anchor';
     if (garlandHost === rootEl) {
       garlandAnchor.style.position = 'absolute';
@@ -489,12 +490,42 @@
     for (var i = 0; i < FLAKES_COUNT; i++) {
       flakes.push(createFlake(false));
     }
-    animId = requestAnimationFrame(loop);
+  }
+
+  function setActive(enabled) {
+    active = !!enabled;
+    if (active) {
+      buildDom();
+      if (rootEl) rootEl.style.display = 'block';
+      if (garlandAnchor) garlandAnchor.style.display = 'block';
+      if (!animId) animId = requestAnimationFrame(loop);
+    } else {
+      if (rootEl) rootEl.style.display = 'none';
+      if (garlandAnchor) garlandAnchor.style.display = 'none';
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+    }
+  }
+
+  window.ChristmasFX = {
+    setActive: setActive,
+    isActive: function () { return active; }
+  };
+
+  function autoInit() {
+    var themeSelect = document.getElementById('themeSelect');
+    if (themeSelect) {
+      setActive(themeSelect.value === 'navidad' || document.body.classList.contains('theme-navidad'));
+    } else {
+      setActive(isChristmasSeason());
+    }
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', buildDom);
+    document.addEventListener('DOMContentLoaded', autoInit);
   } else {
-    buildDom();
+    autoInit();
   }
 })();

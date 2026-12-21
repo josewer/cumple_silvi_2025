@@ -72,6 +72,7 @@
       gap: 8px;
       padding: 12px 20px 12px 12px;
       overflow-y: auto;
+      overflow-x: hidden;
       position: relative;
     }
 
@@ -1269,7 +1270,7 @@
       color: #bae6fd;
     }
     body.theme-navidad .message.aviso {
-      color: #e0f2fe;
+      color: #111827;
     }
     body.theme-navidad .avatar-top,
     body.theme-navidad .avatar-bottom {
@@ -1278,6 +1279,9 @@
     }
     body.theme-navidad .controls {
       border-radius: 0;
+    }
+    body.theme-navidad {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cg stroke='%23e0f2fe' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='12' y1='2' x2='12' y2='22'/%3E%3Cline x1='3.3' y1='7' x2='20.7' y2='17'/%3E%3Cline x1='20.7' y1='7' x2='3.3' y2='17'/%3E%3C/g%3E%3Cg stroke='%2338bdf8' stroke-width='1.1' stroke-linecap='round'%3E%3Cline x1='12' y1='2' x2='12' y2='22'/%3E%3Cline x1='3.3' y1='7' x2='20.7' y2='17'/%3E%3Cline x1='20.7' y1='7' x2='3.3' y2='17'/%3E%3C/g%3E%3Ccircle cx='12' cy='12' r='2' fill='%23ffffff'/%3E%3C/svg%3E") 12 12, auto;
     }
     body.theme-navidad .input-area {
       position: relative;
@@ -1377,7 +1381,7 @@
         <select id="themeSelect">
           <option value="original">MSN 7.0</option>
           <option value="verde">MSN 8.0</option>
-          <option value="navidad">🎄 Navidad</option>
+          <option value="navidad">Navidad</option>
         </select>
       </label>
     </div>
@@ -1630,8 +1634,15 @@
         if (metaTheme) {
           metaTheme.setAttribute('content', theme['--accent-dark'] || theme['--accent'] || '#0078d7');
         }
+        const favIcon = document.querySelector('link[rel="icon"]');
+        if (favIcon) {
+          favIcon.setAttribute('href', name === 'navidad' ? './resources/msn_navidad_logo.png' : './resources/msn_logo.png');
+        }
         if (themeSelect && themeSelect.value !== name) {
           themeSelect.value = name;
+        }
+        if (window.ChristmasFX && typeof window.ChristmasFX.setActive === 'function') {
+          window.ChristmasFX.setActive(name === 'navidad');
         }
       }
       const defaultTheme = isChristmasDates() ? 'navidad' : 'original';

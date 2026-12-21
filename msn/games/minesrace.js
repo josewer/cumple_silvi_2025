@@ -130,7 +130,7 @@
     let fogUntil = 0;
     let gameOver = false;
     let waitingInit = isLive && isChimpi;
-    let soloMode = !isLive && !!initialSoloMode;
+    let soloMode = !isLive && (initialSoloMode === undefined ? true : !!initialSoloMode);
     let soloStartMs = null;
     let aiInterval = null;
     let uiInterval = null;

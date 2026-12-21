@@ -426,9 +426,20 @@
             font-size: 10px;
             font-weight: 900;
           }
+          .bs-cell.sonar-hint.sonar-on-ship {
+            background: #c2410c;
+            border: 1.5px solid #fbbf24;
+            color: #ffffff;
+            box-shadow: inset 0 0 6px rgba(251, 191, 36, 0.55);
+          }
           .bs-cell.mine-cell {
             background: #475569;
             border: 1px solid #94a3b8;
+          }
+          .bs-cell.mine-exploded {
+            background: #7c2d12;
+            border: 1px solid #f97316;
+            cursor: default;
           }
           .bs-torpedo-bar {
             display: flex;
@@ -888,6 +899,9 @@
         } else if (shotState === 'hit') {
           cell.className += ' hit';
           cell.innerHTML = '🔥';
+        } else if (shotState === 'mine') {
+          cell.className += ' mine-exploded';
+          cell.innerHTML = '💣';
         } else if (shotState === 'water') {
           cell.className += ' water';
           cell.innerHTML = '💧';
@@ -922,13 +936,17 @@
         } else if (shot === 'hit') {
           cell.className += ' hit';
           cell.innerHTML = '🔥';
+        } else if (shot === 'mine') {
+          cell.className += ' mine-exploded';
+          cell.innerHTML = '💣';
         } else if (shot === 'water') {
           cell.className += ' water';
           cell.innerHTML = '💧';
         } else {
           if (sonarHints[i] !== undefined) {
-            cell.className += ' sonar-hint';
-            cell.innerHTML = String(sonarHints[i]);
+            const hint = typeof sonarHints[i] === 'object' ? sonarHints[i] : { count: sonarHints[i], onShip: false };
+            cell.className += hint.onShip ? ' sonar-hint sonar-on-ship' : ' sonar-hint';
+            cell.innerHTML = String(hint.count);
           } else {
             cell.innerHTML = '';
           }
@@ -1059,18 +1077,25 @@
       return false;
     }
 
-    function applySonarHint(centerIdx, count) {
-      sonarHints[centerIdx] = count;
+    function applySonarHint(centerIdx, count, onShip) {
+      sonarHints[centerIdx] = { count, onShip: !!onShip };
       drawRadarBoard();
       playSonarPing();
       const badge = document.getElementById('bsStatusBadge');
       if (badge && !gameOver) {
-        badge.style.background = '#e0f2fe';
-        badge.style.color = '#0369a1';
-        badge.style.borderColor = '#7dd3fc';
-        badge.innerHTML = count > 0
-          ? `📡 <b>¡SONAR 3×3!</b> Detectadas <b>${count}</b> casilla(s) de barco en esa zona. ¡Sigue siendo tu turno!`
-          : `📡 <b>¡SONAR 3×3!</b> Zona despejada (0 barcos alrededor). ¡Sigue siendo tu turno!`;
+        if (onShip) {
+          badge.style.background = '#ffedd5';
+          badge.style.color = '#9a3412';
+          badge.style.borderColor = '#fdba74';
+          badge.innerHTML = `📡🎯 <b>¡SONAR 3×3 SOBRE OBJETIVO!</b> ¡Justo encima de un barco! (<b>${count}</b> casilla(s) en la zona). ¡Sigue siendo tu turno!`;
+        } else {
+          badge.style.background = '#e0f2fe';
+          badge.style.color = '#0369a1';
+          badge.style.borderColor = '#7dd3fc';
+          badge.innerHTML = count > 0
+            ? `📡 <b>¡SONAR 3×3!</b> Detectadas <b>${count}</b> casilla(s) de barco en esa zona. ¡Sigue siendo tu turno!`
+            : `📡 <b>¡SONAR 3×3!</b> Zona despejada (0 barcos alrededor). ¡Sigue siendo tu turno!`;
+        }
       }
     }
 
@@ -1079,7 +1104,8 @@
       boxCells.forEach(c => {
         if (aiFleet.board[c] !== null && attackRadar[c] === null) count++;
       });
-      applySonarHint(centerIdx, count);
+      const onShip = aiFleet.board[centerIdx] !== null && attackRadar[centerIdx] === null;
+      applySonarHint(centerIdx, count, onShip);
     }
 
     function applyCrossOutcomesOnRadar(outcomes) {
@@ -1101,6 +1127,8 @@
         } else if (o.result === 'hit') {
           hits++;
           attackRadar[o.cellIdx] = 'hit';
+        } else if (o.result === 'mine') {
+          attackRadar[o.cellIdx] = 'mine';
         } else {
           attackRadar[o.cellIdx] = 'water';
         }
@@ -1237,13 +1265,17 @@
         }
       } else if (result === 'hit') {
         attackRadar[idx] = 'hit';
+      } else if (result === 'mine') {
+        attackRadar[idx] = 'mine';
       } else {
         attackRadar[idx] = 'water';
       }
 
       drawRadarBoard();
 
-      if (result === 'water') {
+      if (result === 'mine') {
+        playExplosionHit();
+      } else if (result === 'water') {
         playWaterSplash();
         const badge = document.getElementById('bsStatusBadge');
         if (badge && !gameOver) {
@@ -1327,8 +1359,8 @@
 
         aiTargetQueue.push(...neighbors);
       } else {
-        defenseShotsReceived[targetIdx] = 'water';
         if (targetIdx === myFleet.mineIdx) {
+          defenseShotsReceived[targetIdx] = 'mine';
           myFleet.mineIdx = -1;
           playExplosionHit();
           drawDefenseBoard();
@@ -1449,12 +1481,14 @@
         boxCells.forEach(c => {
           if (myFleet.board[c] !== null && defenseShotsReceived[c] === null) count++;
         });
+        const onShip = myFleet.board[data.cellIdx] !== null && defenseShotsReceived[data.cellIdx] === null;
         playSonarPing();
         sendLiveMsg({
           type: 'bs_shot_result',
           isSonar: true,
           cellIdx: data.cellIdx,
-          sonarCount: count
+          sonarCount: count,
+          sonarOnShip: onShip
         });
         return;
       }
@@ -1491,10 +1525,13 @@
               }
             }
           } else {
-            defenseShotsReceived[idx] = 'water';
             if (idx === myFleet.mineIdx) {
+              defenseShotsReceived[idx] = 'mine';
               myFleet.mineIdx = -1;
               mineTriggered = true;
+              result = 'mine';
+            } else {
+              defenseShotsReceived[idx] = 'water';
             }
           }
           outcomes.push({ cellIdx: idx, result, sunkShipId, sunkShipName, sunkShipCells });
@@ -1558,12 +1595,14 @@
           playExplosionHit();
         }
       } else {
-        defenseShotsReceived[idx] = 'water';
         if (idx === myFleet.mineIdx) {
+          defenseShotsReceived[idx] = 'mine';
           myFleet.mineIdx = -1;
           mineTriggered = true;
+          result = 'mine';
           playExplosionHit();
         } else {
+          defenseShotsReceived[idx] = 'water';
           playWaterSplash();
         }
       }
@@ -1575,7 +1614,7 @@
       );
 
       // Siguiente turno: si acierta repite el tirador; si falla o pisa mina, pasa al defensor
-      const nextTurn = result === 'water' ? mySymbol : opponentSymbol;
+      const nextTurn = (result === 'water' || result === 'mine') ? mySymbol : opponentSymbol;
       currentTurn = nextTurn;
 
       // Responder al tirador con el resultado del impacto
@@ -1616,7 +1655,7 @@
       }
 
       if (data.isSonar) {
-        applySonarHint(data.cellIdx, data.sonarCount || 0);
+        applySonarHint(data.cellIdx, data.sonarCount || 0, !!data.sonarOnShip);
         return;
       }
       if (data.isCross && Array.isArray(data.outcomes)) {

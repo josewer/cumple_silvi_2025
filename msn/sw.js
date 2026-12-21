@@ -1,5 +1,5 @@
-// Service Worker v81 - Chimpi & Pinchi Party 3D Deluxe (Guirnalda de Bolas Visible Bajo Cabecera)
-const CACHE_NAME = 'msn-pinchi-v81';
+// Service Worker v87 - Chimpi & Pinchi Party 3D Deluxe (Logo Navideño Personalizado)
+const CACHE_NAME = 'msn-pinchi-v87';
 
 const CORE_ASSETS = [
   './',
@@ -61,6 +61,7 @@ const CORE_ASSETS = [
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // Recursos visuales, avatares e interfaz
   './resources/msn_logo.png',
+  './resources/msn_navidad_logo.png',
   './resources/msn-icon-zumbido.png',
   './resources/msn-cerdito.ico',
   './resources/msn-angry.jpg',
