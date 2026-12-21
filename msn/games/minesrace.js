@@ -88,6 +88,10 @@
   }
 
   function openMinesRaceGame(forceSolo, initialSoloMode) {
+    if (typeof window._stopMinesRaceTimers === 'function') {
+      window._stopMinesRaceTimers();
+      window._stopMinesRaceTimers = null;
+    }
     if (typeof closeGameModal === 'function') closeGameModal(true);
 
     const modal = window.gameModal || document.getElementById('gameModal');
@@ -163,6 +167,9 @@
         uiInterval = null;
       }
     }
+    window._stopMinesRaceTimers = clearTimers;
+    const closeBtn = document.getElementById('closeGameBtn');
+    if (closeBtn) closeBtn.addEventListener('click', clearTimers, { once: true });
 
     function openSafeCascade(startIdx) {
       let openedNow = 0;
@@ -537,7 +544,7 @@
             </div>
             ${soloMode ? `
               <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:bold;color:#334155;margin-top:2px;">
-                <span id="mrSoloClock">⏱️ 00:00</span>
+                <span id="mrSoloClock" style="display:inline-block;font-variant-numeric:tabular-nums;">⏱️ 00:00</span>
                 <span id="mrSoloRecord">🏆 Récord: ${getBestSoloRecord() !== null ? formatSeconds(getBestSoloRecord()) : '--:--'}</span>
               </div>
             ` : ''}
@@ -634,12 +641,13 @@
       if (gameOver) return;
       if (soloMode && soloStartMs !== null) {
         const clk = document.getElementById('mrSoloClock');
-        if (clk) clk.textContent = `⏱️ ${formatSeconds((Date.now() - soloStartMs) / 1000)}`;
+        const nextTxt = `⏱️ ${formatSeconds((Date.now() - soloStartMs) / 1000)}`;
+        if (clk && clk.textContent !== nextTxt) clk.textContent = nextTxt;
       }
       if (Date.now() < frozenUntil + 1000) {
         updateStatusBanner();
       }
-    }, 450);
+    }, 250);
 
     if (isLive && !isChimpi) {
       sendLiveMsg({ type: 'mr_init', seed: seed });

@@ -252,13 +252,13 @@
       .gh-canvas {
         display: block;
         width: 100%;
-        height: 330px;
+        height: 300px;
         touch-action: none;
       }
       .gh-pad-bar {
         display: grid;
-        gap: 5px;
-        padding: 6px 5px;
+        gap: 6px;
+        padding: 8px 5px 10px;
         background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
         border-top: 2px solid #334155;
         touch-action: none;
@@ -267,13 +267,13 @@
       }
       .gh-pad-btn {
         position: relative;
-        height: 56px;
-        border-radius: 10px;
+        height: 82px;
+        border-radius: 12px;
         border: 2px solid rgba(255,255,255,0.45);
-        border-bottom-width: 5px;
+        border-bottom-width: 6px;
         color: #fff;
         font-weight: 900;
-        font-size: 13px;
+        font-size: 15px;
         text-shadow: 0 1px 3px rgba(0,0,0,0.9);
         display: flex;
         flex-direction: column;
@@ -643,7 +643,7 @@
               </div>
             </div>
             <div class="gh-stage">
-              <canvas id="ghCanvas" class="gh-canvas" width="400" height="330"></canvas>
+              <canvas id="ghCanvas" class="gh-canvas" width="400" height="300"></canvas>
               <div id="ghPadBar" class="gh-pad-bar" style="grid-template-columns:repeat(${lanes}, 1fr);">
                 ${padsHtml}
               </div>
