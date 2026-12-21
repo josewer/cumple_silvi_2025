@@ -257,8 +257,8 @@
       }
       .gh-pad-bar {
         display: grid;
-        gap: 6px;
-        padding: 8px 5px 10px;
+        gap: 3px;
+        padding: 6px 2px 10px;
         background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
         border-top: 2px solid #334155;
         touch-action: none;
@@ -442,12 +442,12 @@
     if (modal) {
       const win = modal.querySelector('.game-window');
       if (win) {
-        win.style.maxWidth = '430px';
-        win.style.width = '97vw';
+        win.style.maxWidth = '460px';
+        win.style.width = '99vw';
       }
     }
     if (content) {
-      content.style.padding = '8px 10px';
+      content.style.padding = '6px 4px';
       content.style.overflowY = 'auto';
       content.style.maxHeight = '90vh';
     }
