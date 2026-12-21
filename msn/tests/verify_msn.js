@@ -1,0 +1,276 @@
+// =============================================================================
+// SUITE DE VERIFICACIÓN INTEGRAL - MSN MESSENGER, MINIJUEGOS, GUITAR HERO Y PWA
+// Ejecutar con: node msn/tests/verify_msn.js (sin dependencias externas ni npm)
+// =============================================================================
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const MSN_DIR = path.resolve(__dirname, '..');
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    console.log(`  ✅ ${name}`);
+    passed++;
+  } catch (err) {
+    console.error(`  ❌ ${name}: ${err.message}`);
+    failed++;
+  }
+}
+
+function listJsRecursive(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'tests' || entry.name === 'party') continue;
+      out.push(...listJsRecursive(full));
+    } else if (entry.name.endsWith('.js')) {
+      out.push(full);
+    }
+  }
+  return out;
+}
+
+console.log('\n[1/5] Sintaxis JS de msn/ y minijuegos');
+const jsFiles = listJsRecursive(MSN_DIR);
+for (const file of jsFiles) {
+  const rel = path.relative(MSN_DIR, file);
+  test(`Sintaxis válida: ${rel}`, () => {
+    const code = fs.readFileSync(file, 'utf8');
+    new vm.Script(code, { filename: rel });
+  });
+}
+
+console.log('\n[2/5] Integridad PWA (index.html, manifest.json, sw.js)');
+const indexHtml = fs.readFileSync(path.join(MSN_DIR, 'index.html'), 'utf8');
+const swCode = fs.readFileSync(path.join(MSN_DIR, 'sw.js'), 'utf8');
+
+test('manifest.json es JSON válido y sus iconos existen en disco', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(MSN_DIR, 'manifest.json'), 'utf8'));
+  assert(Array.isArray(manifest.icons) && manifest.icons.length > 0, 'Faltan iconos en manifest.json');
+  for (const icon of manifest.icons) {
+    const p = path.join(MSN_DIR, icon.src.replace(/^\.\//, ''));
+    assert(fs.existsSync(p), `Icono no encontrado: ${icon.src}`);
+  }
+});
+
+test('Todos los recursos en CORE_ASSETS de sw.js existen en disco', () => {
+  const matches = [...swCode.matchAll(/'(\.\/[^']+)'/g)];
+  assert(matches.length > 20, 'CORE_ASSETS parece vacío');
+  for (const m of matches) {
+    const rel = m[1].replace(/^\.\//, '');
+    if (!rel) continue;
+    const full = path.join(MSN_DIR, rel);
+    assert(fs.existsSync(full), `Falta en disco: ${m[1]}`);
+  }
+});
+
+test('Todos los scripts/estilos locales de index.html existen y están en sw.js', () => {
+  const refs = [...indexHtml.matchAll(/(?:src|href)="(\.\/[^"]+)"/g)].map(m => m[1]);
+  const uniqueRefs = [...new Set(refs)].filter(r => r !== './turn_config.local.js');
+  for (const ref of uniqueRefs) {
+    const full = path.join(MSN_DIR, ref.replace(/^\.\//, ''));
+    assert(fs.existsSync(full), `Referencia rota en index.html: ${ref}`);
+    assert(swCode.includes(`'${ref}'`), `No precacheado en sw.js: ${ref}`);
+  }
+});
+
+console.log('\n[3/5] Catálogo de Minijuegos y enrutado P2P');
+const minigamesCode = fs.readFileSync(path.join(MSN_DIR, 'minigames.js'), 'utf8');
+const liveCode = fs.readFileSync(path.join(MSN_DIR, 'live_chimpi.js'), 'utf8');
+
+test('MSN_GAMES_CATALOG y HUB_GAME_CATEGORIES válidos y completos', () => {
+  const ctx = { window: { addEventListener: () => {} }, document: { getElementById: () => null }, localStorage: { getItem: () => null } };
+  vm.createContext(ctx);
+  vm.runInContext(minigamesCode, ctx);
+  const catalog = ctx.MSN_GAMES_CATALOG;
+  const cats = ctx.HUB_GAME_CATEGORIES;
+  assert(Array.isArray(catalog) && catalog.length >= 25, 'Catálogo incompleto');
+  for (const g of catalog) {
+    assert(g.id && g.title && g.fn, `Entrada incompleta: ${JSON.stringify(g)}`);
+    if (!g.featured3D) {
+      assert(cats[g.id], `Juego sin categoría en HUB_GAME_CATEGORIES: ${g.id}`);
+    }
+  }
+  const gh = catalog.find(g => g.id === 'guitarhero');
+  assert(gh && gh.fn === 'openGuitarHeroGame', 'guitarhero mal registrado en catálogo');
+});
+
+test('Guitar Hero y minijuegos Live enrutados en live_chimpi.js', () => {
+  assert(minigamesCode.includes("'guitarhero'"), 'guitarhero falta en liveGameIds');
+  assert(liveCode.includes("data.game === 'guitarhero'"), 'Falta case open_game para guitarhero');
+  assert(liveCode.includes("case 'gh_start':"), 'Falta handler gh_start');
+  assert(liveCode.includes("case 'gh_score':"), 'Falta handler gh_score');
+  assert(liveCode.includes("case 'gh_finish':"), 'Falta handler gh_finish');
+});
+
+console.log('\n[4/5] Validación de los 5 Charts de Guitar Hero');
+const chartCtx = { window: {} };
+vm.createContext(chartCtx);
+const chartFiles = fs.readdirSync(path.join(MSN_DIR, 'games', 'charts')).filter(f => f.endsWith('.js'));
+assert(chartFiles.length >= 5, 'Se esperaban al menos 5 charts');
+for (const cf of chartFiles) {
+  vm.runInContext(fs.readFileSync(path.join(MSN_DIR, 'games', 'charts', cf), 'utf8'), chartCtx);
+}
+
+for (const [id, chart] of Object.entries(chartCtx.window.GH_CHARTS)) {
+  test(`Chart "${id}" (${chart.artist} - ${chart.title}) válido`, () => {
+    const audioPath = path.join(MSN_DIR, chart.audio.replace(/^\.\//, ''));
+    assert(fs.existsSync(audioPath), `Audio no encontrado: ${chart.audio}`);
+    assert(chart.duration > 30 && chart.bpm > 40, 'Metadatos inválidos');
+
+    const expectedLanes = { easy: 3, medium: 3, hard: 4 };
+    for (const [dk, lanes] of Object.entries(expectedLanes)) {
+      const d = chart.difficulties[dk];
+      assert(d, `Falta dificultad ${dk}`);
+      assert.strictEqual(d.lanes, lanes, `${id}.${dk} debe tener ${lanes} carriles`);
+      assert(Array.isArray(d.notes) && d.notes.length > 50, `${id}.${dk} tiene muy pocas notas`);
+
+      let prevT = -1;
+      const seen = new Set();
+      for (const n of d.notes) {
+        assert(typeof n.t === 'number' && n.t >= 0 && n.t < chart.duration, `Nota fuera de rango t=${n.t}`);
+        assert(Number.isInteger(n.lane) && n.lane >= 0 && n.lane < lanes, `Carril inválido lane=${n.lane}`);
+        assert(n.t >= prevT, `Notas desordenadas en ${id}.${dk}: ${n.t} < ${prevT}`);
+        prevT = n.t;
+        const key = `${n.t}_${n.lane}`;
+        assert(!seen.has(key), `Nota duplicada en ${id}.${dk}: ${key}`);
+        seen.add(key);
+      }
+    }
+  });
+}
+
+console.log('\n[5/5] Pruebas funcionales de Guitar Hero (Solitario + Live P2P)');
+function createMockDom() {
+  const elements = new Map();
+  function makeEl(tag, id) {
+    const listeners = {};
+    return {
+      tagName: tag,
+      id: id || '',
+      style: {},
+      classList: {
+        _set: new Set(),
+        toggle(c, force) { if (force === undefined) { this._set.has(c) ? this._set.delete(c) : this._set.add(c); } else if (force) this._set.add(c); else this._set.delete(c); },
+        contains(c) { return this._set.has(c); }
+      },
+      _innerHTML: '',
+      set innerHTML(v) { this._innerHTML = String(v); },
+      get innerHTML() { return this._innerHTML; },
+      textContent: '',
+      value: '',
+      querySelector: () => ({ style: {} }),
+      querySelectorAll: () => [],
+      addEventListener: (ev, fn) => { listeners[ev] = listeners[ev] || []; listeners[ev].push(fn); },
+      removeEventListener: () => {},
+      getContext: () => ({
+        createLinearGradient: () => ({ addColorStop: () => {} }),
+        fillRect: () => {}, strokeRect: () => {}, beginPath: () => {}, closePath: () => {},
+        moveTo: () => {}, lineTo: () => {}, ellipse: () => {}, arc: () => {},
+        fill: () => {}, stroke: () => {}, save: () => {}, restore: () => {},
+        translate: () => {}, scale: () => {}, fillText: () => {}
+      }),
+      getBoundingClientRect: () => ({ left: 0, width: 360 })
+    };
+  }
+  const modal = makeEl('div', 'gameModal');
+  const title = makeEl('span', 'gameTitle');
+  const content = makeEl('div', 'gameContent');
+  const closeBtn = makeEl('button', 'closeGameBtn');
+  elements.set('gameModal', modal);
+  elements.set('gameTitle', title);
+  elements.set('gameContent', content);
+  elements.set('closeGameBtn', closeBtn);
+
+  return {
+    modal, title, content,
+    document: {
+      head: { appendChild: () => {} },
+      createElement: (t) => makeEl(t),
+      getElementById: (id) => elements.get(id) || null,
+      querySelector: () => null,
+      addEventListener: () => {}
+    }
+  };
+}
+
+test('openGuitarHeroGame(true) abre en Solitario y renderiza bandas/canciones', () => {
+  const dom = createMockDom();
+  const win = {
+    GH_CHARTS: chartCtx.window.GH_CHARTS,
+    gameModal: dom.modal,
+    gameTitle: dom.title,
+    gameContent: dom.content,
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  };
+  const ctx = {
+    window: win,
+    document: dom.document,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    Audio: function () { return { play: () => Promise.resolve(), pause: () => {}, addEventListener: () => {}, currentTime: 0 }; },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    console
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(MSN_DIR, 'games', 'guitarhero.js'), 'utf8'), ctx);
+
+  win.openGuitarHeroGame(true);
+  assert(dom.content.innerHTML.includes('ghBandSelect'), 'No se renderizó selector de bandas');
+  assert(dom.content.innerHTML.includes('Avril Lavigne'), 'Falta Avril Lavigne');
+  assert(dom.content.innerHTML.includes('System of a Down'), 'Falta System of a Down');
+  assert(dom.content.innerHTML.includes('Sum 41'), 'Falta Sum 41');
+  assert(dom.content.innerHTML.includes('Linkin Park'), 'Falta Linkin Park');
+  assert(dom.content.innerHTML.includes('The Killers'), 'Falta The Killers');
+  assert(!dom.content.innerHTML.includes('Duelo Online 1v1'), 'No debe mostrar banner Live en modo Solitario');
+});
+
+test('openGuitarHeroGame() en modo Live P2P registra handlers y envía/recibe eventos', () => {
+  const dom = createMockDom();
+  const sent = [];
+  const win = {
+    GH_CHARTS: chartCtx.window.GH_CHARTS,
+    gameModal: dom.modal,
+    gameTitle: dom.title,
+    gameContent: dom.content,
+    _liveConnection: { open: true, send: (p) => sent.push(p) },
+    _isChimpiMode: false,
+    addEventListener: () => {},
+    removeEventListener: () => {}
+  };
+  const ctx = {
+    window: win,
+    document: dom.document,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    Audio: function () { return { play: () => Promise.resolve(), pause: () => {}, addEventListener: () => {}, currentTime: 0 }; },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    console
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(MSN_DIR, 'games', 'guitarhero.js'), 'utf8'), ctx);
+
+  win.openGuitarHeroGame();
+  assert(dom.content.innerHTML.includes('Duelo Online 1v1'), 'Debe mostrar banner de Duelo Online 1v1');
+  assert.strictEqual(typeof win._handleRemoteGuitarHeroStart, 'function');
+  assert.strictEqual(typeof win._handleRemoteGuitarHeroScore, 'function');
+  assert.strictEqual(typeof win._handleRemoteGuitarHeroFinish, 'function');
+
+  // Simular inicio remoto y puntuación remota
+  win._handleRemoteGuitarHeroStart({ chartId: 'the_killers', diffKey: 'hard' });
+  assert(dom.content.innerHTML.includes('ghLiveDuelBar'), 'Debe renderizar marcador en vivo ghLiveDuelBar');
+  win._handleRemoteGuitarHeroScore({ score: 1500, combo: 12, tier: 1 });
+  win._stopGuitarHeroSession();
+});
+
+console.log(`\n=============================================`);
+console.log(`Resultado: ${passed} pasados, ${failed} fallidos`);
+console.log(`=============================================\n`);
+if (failed > 0) process.exit(1);

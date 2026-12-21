@@ -364,5 +364,7 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
         - Combo `30–39`: **👑 ¡MODO LEYENDA!** (`👑×4`)
         - Combo `40–49`: **🤘 ¡DIOS DEL ROCK!** (`🤘×5`)
         - Combo `50+`: **☄️ ¡DIOS SUPREMO!** (`☄️×6`, escenario supernova arcoíris, 4 focos, lluvia de chispas, líneas de velocidad y tormenta eléctrica)
-      - **Modo Solitario total** (sin CPU), con hooks `window._ghCallbacks` (`onScore`, `onFinish`) preparados para añadir duelo P2P posteriormente.
+      - **Modo Solitario y Duelo Online 1v1 P2P (WebRTC):**
+        - Registrado en `liveGameIds` (`msn/minigames.js`) y enrutado en `msn/live_chimpi.js` (`open_game`, `sendLiveGameInvite`, `gh_start`, `gh_score`, `gh_finish`).
+        - En modo Live, ambos móviles reproducen su MP3 local sincronizados con la cuenta atrás `3 → 2 → 1 → ¡LISTO!`, muestran el marcador en vivo (`#ghLiveDuelBar`) y comparan resultados al finalizar para proclamar al ganador.
       - Registrado como **`Guitar Hero MSN`** (`guitarhero`) en `MSN_GAMES_CATALOG` y `HUB_GAME_CATEGORIES` (`'arcade'`) en `msn/minigames.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.

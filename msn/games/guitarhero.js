@@ -358,6 +358,47 @@
       .gh-stat-box b { font-size: 14px; color: #f8fafc; }
       .gh-btn-row { display: flex; gap: 8px; }
       .gh-btn-row button { flex: 1; }
+      .gh-live-banner {
+        display: inline-block;
+        background: rgba(22, 163, 74, 0.22);
+        border: 1px solid #4ade80;
+        color: #bbf7d0;
+        font-size: 11.5px;
+        font-weight: 800;
+        padding: 4px 10px;
+        border-radius: 999px;
+        margin-bottom: 8px;
+      }
+      .gh-live-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(74, 222, 128, 0.45);
+        border-radius: 8px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 800;
+        color: #f8fafc;
+      }
+      .gh-duel-players {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin: 10px 0 12px;
+      }
+      .gh-duel-card {
+        background: rgba(15, 23, 42, 0.78);
+        border: 1.5px solid rgba(148, 163, 184, 0.35);
+        border-radius: 10px;
+        padding: 8px 6px;
+      }
+      .gh-duel-card.winner {
+        border-color: #facc15;
+        background: rgba(250, 204, 21, 0.14);
+        box-shadow: 0 0 14px rgba(250, 204, 21, 0.3);
+      }
     `;
     document.head.appendChild(style);
   }
@@ -422,13 +463,29 @@
     }
   }
 
-  function openGuitarHeroGame(chartId) {
+  function openGuitarHeroGame(forceSolo, chartId) {
     stopActiveSession();
     injectStyles();
 
+    const isForceSolo = forceSolo === true;
+    const initialChartId = typeof forceSolo === 'string' ? forceSolo : chartId;
+    const isLive = !isForceSolo && !!(window._liveConnection && window._liveConnection.open);
+    const isChimpi = !!window._isChimpiMode;
+    const mySymbol = isChimpi ? '🐷' : '🐧';
+    const opponentSymbol = isChimpi ? '🐧' : '🐷';
+    const myName = isChimpi ? 'Chimpi' : 'Pinchi';
+    const opponentName = isChimpi ? 'Pinchi' : 'Chimpi';
+    window._activeLiveGame = isLive ? 'Guitar Hero MSN' : null;
+
+    function sendLiveMsg(payload) {
+      if (isLive && window._liveConnection && window._liveConnection.open) {
+        try { window._liveConnection.send(payload); } catch (e) {}
+      }
+    }
+
     const allCharts = window.GH_CHARTS ? Object.values(window.GH_CHARTS) : [];
-    let activeChartId = (chartId && window.GH_CHARTS && window.GH_CHARTS[chartId])
-      ? chartId
+    let activeChartId = (initialChartId && window.GH_CHARTS && window.GH_CHARTS[initialChartId])
+      ? initialChartId
       : (allCharts[0] ? allCharts[0].id : 'complicated');
 
     if (typeof closeGameModal === 'function') closeGameModal(true);
@@ -524,6 +581,7 @@
           <div class="gh-wrap">
             <div class="gh-menu-card">
               <div style="font-size:28px;margin-bottom:4px;">🐧🎸🐷</div>
+              ${isLive ? `<div class="gh-live-banner">🟢 Duelo Online 1v1 vs ${opponentName} ${opponentSymbol}</div>` : ''}
               ${bandSelectorHtml}
               <h3 class="gh-song-title">${chart.title}</h3>
               <div class="gh-song-meta">${chart.artist} · ${formatTime(chart.duration)} · ${chart.bpm} BPM</div>
@@ -534,7 +592,7 @@
                 <b id="ghOffsetVal" style="min-width:54px;color:#fde047;">${offsetMs >= 0 ? '+' : ''}${offsetMs} ms</b>
                 <button type="button" id="ghOffsetPlus">+</button>
               </div>
-              <button type="button" id="ghStartBtn" class="gh-play-btn">🎸 ¡A TOCAR!</button>
+              <button type="button" id="ghStartBtn" class="gh-play-btn">${isLive ? '🎸 ¡LANZAR DUELO!' : '🎸 ¡A TOCAR!'}</button>
               <div class="gh-legend">
                 Móvil: toca los botones de abajo (multitáctil para acordes).<br>
                 PC: <b>Fácil</b> A/S/D · <b>Medio</b> A/S/D · <b>Difícil</b> D/F/J/K
@@ -579,14 +637,122 @@
         if (pBtn) pBtn.addEventListener('click', () => updateOff(15));
 
         const startBtn = document.getElementById('ghStartBtn');
-        if (startBtn) startBtn.addEventListener('click', () => startSong(selectedDiff));
+        if (startBtn) {
+          startBtn.addEventListener('click', () => {
+            if (isLive) {
+              sendLiveMsg({ type: 'gh_start', chartId: chart.id, diffKey: selectedDiff });
+            }
+            startSong(selectedDiff);
+          });
+        }
       }
 
       if (modal) modal.style.display = 'flex';
     }
 
+    let remoteState = { score: 0, combo: 0, tier: 0 };
+    let remoteFinal = null;
+    let localFinal = null;
+
+    function updateLiveDuelBar(localScore) {
+      const bar = document.getElementById('ghLiveDuelBar');
+      if (!bar || !isLive) return;
+      const myLead = localScore > remoteState.score;
+      const oppLead = remoteState.score > localScore;
+      bar.innerHTML = `
+        <span style="color:${myLead ? '#fde047' : '#e2e8f0'};">${mySymbol} ${myName}: <b>${localScore.toLocaleString()}</b></span>
+        <span style="color:#94a3b8;font-size:10.5px;">VS</span>
+        <span style="color:${oppLead ? '#fde047' : '#e2e8f0'};">${opponentSymbol} ${opponentName}: <b>${remoteState.score.toLocaleString()}</b></span>
+      `;
+    }
+
+    function renderLiveDuelResult(chart, diff, lanes) {
+      if (!content || !localFinal) return;
+      const myPts = localFinal.score;
+      const oppPts = remoteFinal ? remoteFinal.score : null;
+      let statusBanner = `<div style="margin:6px 0;font-size:12.5px;color:#fde047;font-weight:800;">⏳ Esperando resultado final de ${opponentName} ${opponentSymbol}...</div>`;
+      let myWin = false;
+      let oppWin = false;
+      if (oppPts !== null) {
+        if (myPts > oppPts) {
+          myWin = true;
+          statusBanner = `<div style="margin:6px 0;font-size:15px;color:#4ade80;font-weight:900;">🏆 ¡GANA ${myName.toUpperCase()} ${mySymbol}!</div>`;
+        } else if (oppPts > myPts) {
+          oppWin = true;
+          statusBanner = `<div style="margin:6px 0;font-size:15px;color:#fb7185;font-weight:900;">🏆 ¡GANA ${opponentName.toUpperCase()} ${opponentSymbol}!</div>`;
+        } else {
+          statusBanner = `<div style="margin:6px 0;font-size:15px;color:#fde047;font-weight:900;">🤝 ¡EMPATE ÉPICO!</div>`;
+        }
+      }
+      content.innerHTML = `
+        <div class="gh-wrap">
+          <div class="gh-menu-card">
+            <div style="font-size:12px;color:#cbd5e1;font-weight:700;">🟢 Duelo 1v1 · ${chart.title} · ${diff.label} (${lanes} carriles)</div>
+            ${statusBanner}
+            <div class="gh-duel-players">
+              <div class="gh-duel-card ${myWin ? 'winner' : ''}">
+                <div style="font-size:13px;font-weight:800;">${mySymbol} ${myName}</div>
+                <div style="font-size:20px;font-weight:900;color:#fef08a;margin:4px 0;">${localFinal.score.toLocaleString()}</div>
+                <div style="font-size:11px;color:#cbd5e1;">Rango ${localFinal.rank} · ${localFinal.accuracy}% · Combo ${localFinal.maxCombo}</div>
+              </div>
+              <div class="gh-duel-card ${oppWin ? 'winner' : ''}">
+                <div style="font-size:13px;font-weight:800;">${opponentSymbol} ${opponentName}</div>
+                <div style="font-size:20px;font-weight:900;color:#fef08a;margin:4px 0;">${remoteFinal ? remoteFinal.score.toLocaleString() : '...'}</div>
+                <div style="font-size:11px;color:#cbd5e1;">${remoteFinal ? `Rango ${remoteFinal.rank} · ${remoteFinal.accuracy}% · Combo ${remoteFinal.maxCombo}` : 'Tocando...'}</div>
+              </div>
+            </div>
+            <div class="gh-btn-row">
+              <button type="button" id="ghRetryBtn" class="gh-play-btn">🔁 Revancha</button>
+              <button type="button" id="ghMenuBtn" class="gh-mini-btn" style="font-size:13px;padding:10px;">📋 Menú</button>
+            </div>
+          </div>
+        </div>
+      `;
+      const rBtn = document.getElementById('ghRetryBtn');
+      const mBtn = document.getElementById('ghMenuBtn');
+      if (rBtn) rBtn.addEventListener('click', () => {
+        sendLiveMsg({ type: 'gh_start', chartId: chart.id, diffKey: Object.keys(chart.difficulties).find(k => chart.difficulties[k] === diff) || 'easy' });
+        startSong(Object.keys(chart.difficulties).find(k => chart.difficulties[k] === diff) || 'easy');
+      });
+      if (mBtn) mBtn.addEventListener('click', () => renderMenu());
+    }
+
+    window._handleRemoteGuitarHeroStart = function (data) {
+      if (!data) return;
+      if (data.chartId && window.GH_CHARTS && window.GH_CHARTS[data.chartId]) {
+        activeChartId = data.chartId;
+      }
+      if (data.diffKey) selectedDiff = data.diffKey;
+      startSong(selectedDiff);
+    };
+
+    window._handleRemoteGuitarHeroScore = function (data) {
+      if (!data) return;
+      remoteState = {
+        score: data.score || 0,
+        combo: data.combo || 0,
+        tier: data.tier || 0
+      };
+      updateLiveDuelBar(window._ghCurrentLocalScore || 0);
+    };
+
+    window._handleRemoteGuitarHeroFinish = function (data) {
+      if (!data) return;
+      remoteFinal = data;
+      if (localFinal) {
+        const ch = getActiveChart();
+        const df = ch.difficulties[selectedDiff];
+        renderLiveDuelResult(ch, df, df.lanes);
+      }
+    };
+
     function startSong(diffKey) {
       stopActiveSession();
+      selectedDiff = diffKey;
+      remoteState = { score: 0, combo: 0, tier: 0 };
+      remoteFinal = null;
+      localFinal = null;
+      window._ghCurrentLocalScore = 0;
       const chart = getActiveChart();
       const diff = chart.difficulties[diffKey];
       const lanes = diff.lanes;
@@ -625,6 +791,7 @@
               <div class="gh-progress-track"><div id="ghProgressFill" class="gh-progress-fill"></div></div>
               <span id="ghTimeText" style="font-weight:700;min-width:34px;text-align:right;">0:00</span>
             </div>
+            ${isLive ? `<div id="ghLiveDuelBar" class="gh-live-bar"><span>${mySymbol} ${myName}: <b>0</b></span><span style="color:#94a3b8;font-size:10.5px;">VS</span><span>${opponentSymbol} ${opponentName}: <b>0</b></span></div>` : ''}
             <div class="gh-hud">
               <div class="gh-hud-stat">
                 <small>Puntos</small>
@@ -718,9 +885,13 @@
         return 0;
       }
 
+      let lastSentScoreMs = 0;
+      let lastSentTier = 0;
+
       function syncHud() {
         const mult = getMultiplier();
         const tier = getOverdriveTier();
+        window._ghCurrentLocalScore = score;
         if (scoreEl) scoreEl.textContent = String(score);
         if (comboEl) comboEl.textContent = String(combo);
         if (multEl) {
@@ -751,6 +922,15 @@
           mascotsEl.classList.toggle('supreme', tier === 5);
         }
         if (rockEl) rockEl.style.width = `${Math.max(0, Math.min(100, rock))}%`;
+        if (isLive) {
+          updateLiveDuelBar(score);
+          const nowMs = Date.now();
+          if (nowMs - lastSentScoreMs >= 350 || tier !== lastSentTier) {
+            lastSentScoreMs = nowMs;
+            lastSentTier = tier;
+            sendLiveMsg({ type: 'gh_score', score, combo, tier });
+          }
+        }
         if (window._ghCallbacks && typeof window._ghCallbacks.onScore === 'function') {
           window._ghCallbacks.onScore({ score, combo, mult, rock, overdriveTier: tier });
         }
@@ -1017,9 +1197,16 @@
           : 0;
         const rank = calcRank(accuracy);
         const isRecord = saveBestRecord(chart.id, diffKey, { score, accuracy, rank, maxCombo });
+        localFinal = { score, accuracy, rank, maxCombo, perfectCount, greatCount, goodCount, missCount };
 
         if (window._ghCallbacks && typeof window._ghCallbacks.onFinish === 'function') {
-          window._ghCallbacks.onFinish({ score, accuracy, rank, maxCombo, perfectCount, greatCount, goodCount, missCount });
+          window._ghCallbacks.onFinish(localFinal);
+        }
+
+        if (isLive) {
+          sendLiveMsg({ type: 'gh_finish', ...localFinal });
+          renderLiveDuelResult(chart, diff, lanes);
+          return;
         }
 
         if (content) {
