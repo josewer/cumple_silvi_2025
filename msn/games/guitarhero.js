@@ -943,6 +943,11 @@
         window.addEventListener('pointerup', onPadPointerUp);
         window.addEventListener('pointercancel', onPadPointerUp);
       }
+      if (canvas) {
+        canvas.addEventListener('touchstart', preventIosLongPress, { passive: false });
+        canvas.addEventListener('touchmove', preventIosLongPress, { passive: false });
+        canvas.addEventListener('contextmenu', preventIosLongPress);
+      }
 
       // Controles de teclado
       function laneFromKey(key) {
@@ -985,6 +990,11 @@
           padBar.removeEventListener('touchstart', preventIosLongPress);
           padBar.removeEventListener('touchmove', preventIosLongPress);
           padBar.removeEventListener('contextmenu', preventIosLongPress);
+        }
+        if (canvas) {
+          canvas.removeEventListener('touchstart', preventIosLongPress);
+          canvas.removeEventListener('touchmove', preventIosLongPress);
+          canvas.removeEventListener('contextmenu', preventIosLongPress);
         }
         window.removeEventListener('pointerup', onPadPointerUp);
         window.removeEventListener('pointercancel', onPadPointerUp);

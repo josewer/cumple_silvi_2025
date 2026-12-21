@@ -490,6 +490,14 @@
       display: flex;
       flex-direction: column;
       animation: popIn 0.25s ease-out;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .game-window input,
+    .game-window textarea {
+      user-select: text;
+      -webkit-user-select: text;
     }
     @keyframes popIn {
       from { transform: scale(0.85); opacity: 0; }
