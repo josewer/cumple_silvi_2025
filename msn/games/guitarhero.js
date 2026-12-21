@@ -267,7 +267,7 @@
       }
       .gh-pad-btn {
         position: relative;
-        height: 82px;
+        height: 112px;
         border-radius: 12px;
         border: 2px solid rgba(255,255,255,0.45);
         border-bottom-width: 6px;
@@ -444,12 +444,13 @@
       if (win) {
         win.style.maxWidth = '460px';
         win.style.width = '99vw';
+        win.style.maxHeight = '96vh';
       }
     }
     if (content) {
       content.style.padding = '6px 4px';
       content.style.overflowY = 'auto';
-      content.style.maxHeight = '90vh';
+      content.style.maxHeight = '96vh';
     }
 
     if (allCharts.length === 0) {
@@ -536,7 +537,7 @@
               <button type="button" id="ghStartBtn" class="gh-play-btn">🎸 ¡A TOCAR!</button>
               <div class="gh-legend">
                 Móvil: toca los botones de abajo (multitáctil para acordes).<br>
-                PC: <b>Fácil</b> A/S/D · <b>Medio</b> D/F/J/K · <b>Difícil</b> A/S/D/F/G
+                PC: <b>Fácil</b> A/S/D · <b>Medio</b> A/S/D · <b>Difícil</b> D/F/J/K
               </div>
             </div>
           </div>

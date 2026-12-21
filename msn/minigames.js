@@ -402,7 +402,7 @@ var MSN_GAMES_CATALOG = [
   {
     id: 'guitarhero',
     title: 'Guitar Hero MSN',
-    desc: 'Toca canciones al ritmo real (3, 4 o 5 carriles) 🎸',
+    desc: 'Toca canciones al ritmo real (3 o 4 carriles) 🎸',
     icon: '🎸',
     fn: 'openGuitarHeroGame'
   }

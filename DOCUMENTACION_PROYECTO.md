@@ -344,9 +344,13 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
       - **Difícil (`hard`):** 5 carriles (`A`/`S`/`D`/`F`/`G` o `1`–`5`), **530 notas** (22 largas, 40 acordes dobles en estribillos), `scrollTime: 1.45s`, ventana `±58/105 ms`.
     - **Motor modular multi-banda (`msn/games/guitarhero.js`):**
       - Selector de **Grupo / Banda** (`#ghBandSelect`) y de **Canción** (`#ghSongSelect`) agrupados automáticamente por `chart.artist` desde `window.GH_CHARTS`.
+    - **Dificultades en todos los charts (`msn/games/charts/*.js`):**
+      - **Fácil (`easy`):** **3 carriles** (`A`/`S`/`D` o `J`/`K`/`L`), sin acordes.
+      - **Medio (`medium`):** **3 carriles** (`A`/`S`/`D` o `J`/`K`/`L`), más rápido y con acordes dobles.
+      - **Difícil (`hard`):** **4 carriles** (`D`/`F`/`J`/`K` o `A`/`S`/`K`/`L`), máxima velocidad y acordes dobles.
     - **Catálogo de canciones:**
-      1. **Avril Lavigne — *Complicated*** (`msn/games/charts/complicated.js`): `253.49 s`, `77.75 BPM`, notas desde `20.044 s` (Fácil `182`, Medio `403`, Difícil `546`).
-      2. **System of a Down — *Chop Suey!*** (`msn/games/charts/system_of_a_down.js`): `210.91 s`, `129.5 BPM`, notas desde `8.112 s` (entrada bajo/bombo) y explosión en `16.0 s` (Fácil `155`, Medio `318`, Difícil `559`). Cargado en `msn/index.html` y precacheado junto a `./resources/system_of_a_down.mp3` en `msn/sw.js`.
+      1. **Avril Lavigne — *Complicated*** (`msn/games/charts/complicated.js`): `253.49 s`, `77.6 BPM`, notas desde `20.044 s` (Fácil `182`, Medio `403`, Difícil `546`).
+      2. **System of a Down — *Chop Suey!*** (`msn/games/charts/system_of_a_down.js`): `210.91 s`, `129.5 BPM`, notas desde `8.112 s` (Fácil `155`, Medio `318`, Difícil `559`). Cargado en `msn/index.html` y precacheado junto a `./resources/system_of_a_down.mp3` en `msn/sw.js`.
       3. **Sum 41 — *Still Waiting*** (`msn/games/charts/sum_41.js`): `163.27 s`, `95.0 BPM`, notas desde el arranque (`0.718 s` en Medio/Difícil, `2.295 s` en Fácil) hasta `159.3 s` (Fácil `126`, Medio `258`, Difícil `413`). Cargado en `msn/index.html` y precacheado junto a `./resources/sum_41.mp3` en `msn/sw.js`.
       4. **Linkin Park — *Faint*** (`msn/games/charts/linkin_park.js`): `168.33 s`, `89.5 BPM`, notas desde la explosión en `16.0–16.5 s` hasta `159.5 s` (Fácil `104`, Medio `250`, Difícil `476`). Cargado en `msn/index.html` y precacheado junto a `./resources/linkin_park.mp3` en `msn/sw.js`.
       5. **The Killers — *Mr. Brightside*** (`msn/games/charts/the_killers.js`): `227.63 s`, `145.0 BPM`, notas desde `1.437 s` (riff/platillos iniciales y entrada de batería en `10.5 s`) hasta `222.5 s` (Fácil `172`, Medio `401`, Difícil `592`). Cargado en `msn/index.html` y precacheado junto a `./resources/the_killers.mp3` en `msn/sw.js`.
