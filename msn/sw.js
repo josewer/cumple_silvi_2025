@@ -1,9 +1,11 @@
-// Service Worker v87 - Chimpi & Pinchi Party 3D Deluxe (Logo Navideño Personalizado)
-const CACHE_NAME = 'msn-pinchi-v87';
+// Service Worker v88 - Chimpi & Pinchi Party 3D Deluxe (styles.css/app.js separados + Network-First para código)
+const CACHE_NAME = 'msn-pinchi-v88';
 
 const CORE_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './app.js',
   './manifest.json',
   './minigames.js',
   './live_chimpi.js',
@@ -245,9 +247,12 @@ self.addEventListener('fetch', event => {
   }
 
   // C) RESTO DE ASSETS (Imágenes, scripts JS, estilos CSS, fuentes)
-  // Para scripts y estilos de Party 3D, usamos Network-First con Fallback a Caché para aplicar cambios al instante
+  // Para Party 3D y archivos de código propios (.js / .css), usamos Network-First con Fallback a Caché
+  // así las actualizaciones llegan al instante con conexión y siguen funcionando offline.
+  // La multimedia pesada (audio, vídeo, imágenes) mantiene Cache-First para máxima velocidad.
   const isPartyAsset = url.pathname.includes('/party/');
-  if (isPartyAsset) {
+  const isCodeAsset = url.origin === self.location.origin && (url.pathname.endsWith('.js') || url.pathname.endsWith('.css'));
+  if (isPartyAsset || isCodeAsset) {
     event.respondWith(
       fetch(request)
         .then(networkResponse => {
