@@ -309,7 +309,7 @@ var MSN_GAMES_CATALOG = [
   {
     id: 'battleship',
     title: 'Hundir la Flota',
-    desc: 'Batalla naval 6x6: Radar, torpedos y barcos en vivo',
+    desc: 'Batalla naval 10×10: Radar, torpedos y barcos en vivo',
     icon: '🚢',
     fn: 'openBattleshipGame'
   },
@@ -354,8 +354,7 @@ var MSN_GAMES_CATALOG = [
     title: 'Desafío Telepático',
     desc: 'Test sincronizado en secreto con diploma 🔮',
     icon: '🔮',
-    fn: 'openSyncTestGame',
-    hidden: true
+    fn: 'openSyncTestGame'
   },
   {
     id: 'rebus',

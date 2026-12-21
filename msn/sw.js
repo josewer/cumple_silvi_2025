@@ -99,7 +99,7 @@ const CORE_ASSETS = [
   // Canciones del concurso musical nostálgico
   './resources/amaral.mp3',
   './resources/avril_avigne.mp3',
-  './resources/backstreet _boys.mp3',
+  './resources/backstreet_boys.mp3',
   './resources/cascada.mp3',
   './resources/daddy_yankee.mp3',
   './resources/don_omar.mp3',

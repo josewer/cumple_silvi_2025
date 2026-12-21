@@ -748,7 +748,7 @@
         [++i, { pregunta: `${i}) ¿Qué suena?`, respuesta: "juanes", msg: "¡Bien visto!", pista: "Cantante colombiano muy famoso." , audio: './resources/juanes.mp3', timeInit: 15, addTime: 2, timeMax: 60 }],
         [++i, { pregunta: `${i}) Adivina el año`, respuesta: "2007", msg: "¡Correcto!", pista: "Año del éxito 'Umbrella'." , audio: './resources/rihanna.mp3', timeInit: 2, addTime: 2, timeMax: 60}],
         [++i, { pregunta: `${i}) ¿Como se llama?`, respuesta: "raul", msg: "¡Bien visto!", pista: "Tu cuñado...", img: './resources/raul_fuentes.jpg' }],
-        [++i, { pregunta: `${i}) ¿Qué suena?`, respuesta: "boys", msg: "¡Muy bien!", pista: "Grupo pop británico de los 90." , audio: './resources/backstreet _boys.mp3', timeInit: 10, addTime: 2, timeMax: 60 }],
+        [++i, { pregunta: `${i}) ¿Qué suena?`, respuesta: "boys", msg: "¡Muy bien!", pista: "Grupo pop británico de los 90." , audio: './resources/backstreet_boys.mp3', timeInit: 10, addTime: 2, timeMax: 60 }],
         [++i, { pregunta: `${i}) ¿Quien canta: '…baby, baby, baby ooooh' 🎶?`, respuesta: "bieber", msg: "¡Correcto!", pista: "Cantante canadiense muy famoso." }],
         [++i, { pregunta: `${i}) ¿Qué suena?`, respuesta: "amaral", msg: "¡Correcto!", pista: "Dúo español muy famoso de los 2000." , audio: './resources/amaral.mp3', timeInit: 2, addTime: 2, timeMax: 60 }],
         [++i, { pregunta: `${i}) ¿Quién canta 'Pobre diabla, se dice que se te ve la rabia'? 🎶`, respuesta: "omar", msg: "¡Bien ahí, clásico!", pista: "Cantante de reggaetón antiguo.."}],
