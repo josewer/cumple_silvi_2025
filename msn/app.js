@@ -212,10 +212,51 @@
       ];
 
       // Registro de Service Worker para PWA (iOS Safari y Android) con caché offline completa
+      function showPwaUpdateBanner() {
+        if (document.getElementById('pwaUpdateToast')) return;
+        const toast = document.createElement('div');
+        toast.id = 'pwaUpdateToast';
+        toast.className = 'pwa-update-toast';
+        toast.innerHTML =
+          '<span>✨ Nueva versión disponible</span>' +
+          '<button type="button" id="pwaUpdateBtn">Actualizar</button>' +
+          '<button type="button" class="pwa-update-close" id="pwaUpdateClose" title="Cerrar">&times;</button>';
+        document.body.appendChild(toast);
+
+        const updateBtn = document.getElementById('pwaUpdateBtn');
+        const closeBtn = document.getElementById('pwaUpdateClose');
+        if (updateBtn) updateBtn.addEventListener('click', () => window.location.reload());
+        if (closeBtn) closeBtn.addEventListener('click', () => toast.remove());
+      }
+
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
+          const hadController = !!navigator.serviceWorker.controller;
+          let bannerShown = false;
+
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (hadController && !bannerShown) {
+              bannerShown = true;
+              showPwaUpdateBanner();
+            }
+          });
+
           navigator.serviceWorker.register('./sw.js', { scope: './' })
             .then(reg => {
+              if (reg.waiting && hadController && !bannerShown) {
+                bannerShown = true;
+                showPwaUpdateBanner();
+              }
+              reg.addEventListener('updatefound', () => {
+                const newWorker = reg.installing;
+                if (!newWorker) return;
+                newWorker.addEventListener('statechange', () => {
+                  if (newWorker.state === 'installed' && hadController && !bannerShown) {
+                    bannerShown = true;
+                    showPwaUpdateBanner();
+                  }
+                });
+              });
               if (reg.update) reg.update();
             })
             .catch(err => {
