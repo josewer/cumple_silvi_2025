@@ -44,6 +44,8 @@
         gap: 8px;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
       }
       .gh-menu-card {
         background: radial-gradient(circle at 50% 0%, #3b0764 0%, #1e1b4b 45%, #090d1a 100%);
@@ -260,6 +262,8 @@
         background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
         border-top: 2px solid #334155;
         touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
       }
       .gh-pad-btn {
         position: relative;
@@ -278,8 +282,14 @@
         gap: 2px;
         cursor: pointer;
         touch-action: none;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
         box-shadow: inset 0 2px 4px rgba(255,255,255,0.35), 0 3px 8px rgba(0,0,0,0.55);
         transition: transform 0.05s, filter 0.05s, box-shadow 0.05s;
+      }
+      .gh-pad-btn span {
+        pointer-events: none;
       }
       .gh-pad-btn.active {
         transform: translateY(2px) scale(0.95);
@@ -921,8 +931,15 @@
         }
       }
 
+      function preventIosLongPress(ev) {
+        ev.preventDefault();
+      }
+
       if (padBar) {
         padBar.addEventListener('pointerdown', onPadPointerDown);
+        padBar.addEventListener('touchstart', preventIosLongPress, { passive: false });
+        padBar.addEventListener('touchmove', preventIosLongPress, { passive: false });
+        padBar.addEventListener('contextmenu', preventIosLongPress);
         window.addEventListener('pointerup', onPadPointerUp);
         window.addEventListener('pointercancel', onPadPointerUp);
       }
@@ -963,7 +980,12 @@
           audio.pause();
           audio.currentTime = 0;
         } catch (e) {}
-        if (padBar) padBar.removeEventListener('pointerdown', onPadPointerDown);
+        if (padBar) {
+          padBar.removeEventListener('pointerdown', onPadPointerDown);
+          padBar.removeEventListener('touchstart', preventIosLongPress);
+          padBar.removeEventListener('touchmove', preventIosLongPress);
+          padBar.removeEventListener('contextmenu', preventIosLongPress);
+        }
         window.removeEventListener('pointerup', onPadPointerUp);
         window.removeEventListener('pointercancel', onPadPointerUp);
         window.removeEventListener('keydown', onKeyDown);
