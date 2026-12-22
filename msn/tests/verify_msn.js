@@ -125,8 +125,29 @@ for (const [id, chart] of Object.entries(chartCtx.window.GH_CHARTS)) {
     const audioPath = path.join(MSN_DIR, chart.audio.replace(/^\.\//, ''));
     assert(fs.existsSync(audioPath), `Audio no encontrado: ${chart.audio}`);
     assert(chart.duration > 30 && chart.bpm > 40, 'Metadatos inválidos');
+    assert(Array.isArray(chart.beats) && chart.beats.length > 40, `Falta mapa de beats en ${id}`);
+    for (let bi = 1; bi < chart.beats.length; bi++) {
+      assert(chart.beats[bi] > chart.beats[bi - 1], `Beats desordenados en ${id}`);
+    }
+
+    function beatPos(t) {
+      const b = chart.beats, n = b.length;
+      if (t <= b[0]) return (t - b[0]) / (b[1] - b[0]);
+      if (t >= b[n - 1]) return (n - 1) + (t - b[n - 1]) / (b[n - 1] - b[n - 2]);
+      let lo = 0, hi = n - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (b[m] <= t) lo = m; else hi = m; }
+      return lo + (t - b[lo]) / (b[lo + 1] - b[lo]);
+    }
+    function beatTime(u) {
+      const b = chart.beats, n = b.length;
+      if (u <= 0) return b[0] + u * (b[1] - b[0]);
+      if (u >= n - 1) return b[n - 1] + (u - (n - 1)) * (b[n - 1] - b[n - 2]);
+      const k = Math.floor(u);
+      return b[k] + (u - k) * (b[k + 1] - b[k]);
+    }
 
     const expectedLanes = { easy: 3, medium: 3, hard: 4 };
+    const expectedDiv = { easy: 2, medium: 2, hard: 4 };
     for (const [dk, lanes] of Object.entries(expectedLanes)) {
       const d = chart.difficulties[dk];
       assert(d, `Falta dificultad ${dk}`);
@@ -135,6 +156,7 @@ for (const [id, chart] of Object.entries(chartCtx.window.GH_CHARTS)) {
 
       let prevT = -1;
       const seen = new Set();
+      const div = expectedDiv[dk];
       for (const n of d.notes) {
         assert(typeof n.t === 'number' && n.t >= 0 && n.t < chart.duration, `Nota fuera de rango t=${n.t}`);
         assert(Number.isInteger(n.lane) && n.lane >= 0 && n.lane < lanes, `Carril inválido lane=${n.lane}`);
@@ -143,6 +165,49 @@ for (const [id, chart] of Object.entries(chartCtx.window.GH_CHARTS)) {
         const key = `${n.t}_${n.lane}`;
         assert(!seen.has(key), `Nota duplicada en ${id}.${dk}: ${key}`);
         seen.add(key);
+        const u = Math.round(beatPos(n.t) * div) / div;
+        const gridErr = Math.abs(n.t - beatTime(u));
+        assert(gridErr <= 0.025, `Nota fuera de rejilla en ${id}.${dk} t=${n.t} (err=${(gridErr * 1000).toFixed(1)}ms)`);
+      }
+
+      // Agrupar por evento temporal para auditar ergonomía (acordes, notas largas y rachas)
+      const events = [];
+      for (const n of d.notes) {
+        const last = events[events.length - 1];
+        if (last && Math.abs(last.t - n.t) < 1e-4) last.notes.push(n);
+        else events.push({ t: n.t, notes: [n] });
+      }
+
+      let sameStreak = 1;
+      for (let ei = 0; ei < events.length; ei++) {
+        const ev = events[ei];
+        assert(ev.notes.length <= 2, `Acorde de 3+ dedos prohibido en ${id}.${dk} t=${ev.t}`);
+        if (dk === 'easy') assert.strictEqual(ev.notes.length, 1, `Acorde doble en Fácil en ${id} t=${ev.t}`);
+
+        if (ev.notes.length === 2) {
+          const prevGap = ei > 0 ? ev.t - events[ei - 1].t : 99;
+          const nextGap = ei + 1 < events.length ? events[ei + 1].t - ev.t : 99;
+          assert(prevGap >= 0.25 && nextGap >= 0.25, `Acorde doble demasiado pegado en ${id}.${dk} t=${ev.t}`);
+          sameStreak = 0;
+        } else if (ei > 0 && events[ei - 1].notes.length === 1) {
+          if (ev.notes[0].lane === events[ei - 1].notes[0].lane) {
+            sameStreak++;
+            assert(sameStreak <= 3, `Más de 3 notas seguidas en mismo carril en ${id}.${dk} t=${ev.t}`);
+          } else {
+            sameStreak = 1;
+          }
+        } else {
+          sameStreak = 1;
+        }
+
+        for (const n of ev.notes) {
+          if (n.dur) {
+            const endT = n.t + n.dur;
+            for (let ej = ei + 1; ej < events.length && events[ej].t < endT + 0.04; ej++) {
+              assert.fail(`Solapamiento de nota larga en ${id}.${dk} t=${n.t}..${endT.toFixed(2)} con t=${events[ej].t}`);
+            }
+          }
+        }
       }
     }
   });

@@ -13,6 +13,14 @@ window.gameTitle = gameTitle;
 window.gameContent = gameContent;
 window.closeGameBtn = closeGameBtn;
 
+function syncChristmasFxForGames() {
+  if (!window.ChristmasFX || typeof window.ChristmasFX.setPaused !== 'function') return;
+  var modal = window.gameModal || document.getElementById('gameModal');
+  var modalOpen = !!(modal && modal.style.display && modal.style.display !== 'none');
+  var partyOpen = !!document.getElementById('party3dFullscreenOverlay');
+  window.ChristmasFX.setPaused(modalOpen || partyOpen);
+}
+
 // Cierre y limpieza de bucles/timers activos de cualquier minijuego
 function closeGameModal(isRemoteClose) {
   // Asegurar que solo sea remoto si el argumento es estrictamente true booleano
@@ -65,6 +73,7 @@ function closeGameModal(isRemoteClose) {
     }
     window._activeGameCleanup = null;
   }
+  syncChristmasFxForGames();
 }
 window.closeGameModal = closeGameModal;
 
@@ -136,6 +145,7 @@ function openParty3DLauncher(opts) {
   iframe.style.cssText = 'width:100%;height:100%;border:none;display:block;';
   overlay.appendChild(iframe);
   document.body.appendChild(overlay);
+  syncChristmasFxForGames();
 
   try {
     if (overlay.requestFullscreen) {
@@ -167,6 +177,7 @@ function closeParty3DLauncher(isRemoteClose) {
   if (overlay && overlay.parentNode) {
     overlay.parentNode.removeChild(overlay);
   }
+  syncChristmasFxForGames();
   if (!isRemoteClose) {
     openGamesHub();
   }
@@ -859,6 +870,14 @@ function initGamesHubOrchestrator() {
       }
       closeGameModal(false);
     };
+  }
+
+  if (window.gameModal && typeof MutationObserver === 'function' && !window.gameModal._xmasPauseObserver) {
+    var obs = new MutationObserver(function() {
+      syncChristmasFxForGames();
+    });
+    obs.observe(window.gameModal, { attributes: true, attributeFilter: ['style'] });
+    window.gameModal._xmasPauseObserver = obs;
   }
 }
 

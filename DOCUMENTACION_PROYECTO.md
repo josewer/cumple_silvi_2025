@@ -348,12 +348,17 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
       - **Fácil (`easy`):** **3 carriles** (`A`/`S`/`D` o `J`/`K`/`L`), sin acordes.
       - **Medio (`medium`):** **3 carriles** (`A`/`S`/`D` o `J`/`K`/`L`), más rápido y con acordes dobles.
       - **Difícil (`hard`):** **4 carriles** (`D`/`F`/`J`/`K` o `A`/`S`/`K`/`L`), máxima velocidad y acordes dobles.
-    - **Catálogo de canciones:**
-      1. **Avril Lavigne — *Complicated*** (`msn/games/charts/complicated.js`): `253.49 s`, `77.6 BPM`, notas desde `20.044 s` (Fácil `182`, Medio `403`, Difícil `546`).
-      2. **System of a Down — *Chop Suey!*** (`msn/games/charts/system_of_a_down.js`): `210.91 s`, `129.5 BPM`, notas desde `8.112 s` (Fácil `155`, Medio `318`, Difícil `559`). Cargado en `msn/index.html` y precacheado junto a `./resources/system_of_a_down.mp3` en `msn/sw.js`.
-      3. **Sum 41 — *Still Waiting*** (`msn/games/charts/sum_41.js`): `163.27 s`, `95.0 BPM`, notas desde el arranque (`0.718 s` en Medio/Difícil, `2.295 s` en Fácil) hasta `159.3 s` (Fácil `126`, Medio `258`, Difícil `413`). Cargado en `msn/index.html` y precacheado junto a `./resources/sum_41.mp3` en `msn/sw.js`.
-      4. **Linkin Park — *Faint*** (`msn/games/charts/linkin_park.js`): `168.33 s`, `89.5 BPM`, notas desde la explosión en `16.0–16.5 s` hasta `159.5 s` (Fácil `104`, Medio `250`, Difícil `476`). Cargado en `msn/index.html` y precacheado junto a `./resources/linkin_park.mp3` en `msn/sw.js`.
-      5. **The Killers — *Mr. Brightside*** (`msn/games/charts/the_killers.js`): `227.63 s`, `145.0 BPM`, notas desde `1.437 s` (riff/platillos iniciales y entrada de batería en `10.5 s`) hasta `222.5 s` (Fácil `172`, Medio `401`, Difícil `592`). Cargado en `msn/index.html` y precacheado junto a `./resources/the_killers.mp3` en `msn/sw.js`.
+    - **Generador reutilizable con seguimiento de pulso (`msn/tools/generate_chart.js` + `msn/tools/chart_songs.js`):**
+      - Decodifica cada MP3 con `ffmpeg` a PCM mono `22050 Hz`, calcula STFT (FFT 1024, salto 10 ms) y *spectral flux* por bandas (graves, medios y agudos).
+      - Estima el tempo por autocorrelación con lag fraccionario y sigue el pulso real con programación dinámica (`beats[]`), corrigiendo pequeñas variaciones de tempo de la banda y el sesgo entre el pico de flux y el ataque real (~1 ms).
+      - Cuantiza todas las notas a la rejilla musical (`corcheas` en Fácil/Medio, `semicorcheas` en Difícil, error máximo `≤ 25 ms`), filtra golpes fantasma en tramos silenciosos (`< 16%` RMS), reparte la densidad en tramos de `4 s`, asigna carriles por brillo espectral local (`±6 s`) con máximo **3 notas seguidas en el mismo carril**, coloca acordes dobles con `≥ 0.28 s` de margen antes/después dentro de `heavy` y ajusta las notas largas a la rejilla sin solapamientos.
+      - El motor (`guitarhero.js`) usa `chart.beats` tanto para el pulso visual (`beatPulse`) como para las líneas del mástil.
+    - **Catálogo de canciones (100% alineadas a la rejilla de `beats` y auditadas):**
+      1. **Avril Lavigne — *Complicated*** (`msn/games/charts/complicated.js`): `253.49 s`, `78.0 BPM`, `328 beats` (Fácil `171`, Medio `422`, Difícil `594`).
+      2. **System of a Down — *Chop Suey!*** (`msn/games/charts/system_of_a_down.js`): `210.91 s`, `129.2 BPM`, `453 beats` (Fácil `149`, Medio `357`, Difícil `509`).
+      3. **Sum 41 — *Still Waiting*** (`msn/games/charts/sum_41.js`): `163.27 s`, `96.1 BPM`, `259 beats` (Fácil `119`, Medio `287`, Difícil `403`).
+      4. **Linkin Park — *Faint*** (`msn/games/charts/linkin_park.js`): `168.33 s`, `135.0 BPM`, `375 beats` (Fácil `108`, Medio `277`, Difícil `385`).
+      5. **The Killers — *Mr. Brightside*** (`msn/games/charts/the_killers.js`): `227.63 s`, `147.9 BPM`, `557 beats` (Fácil `166`, Medio `438`, Difícil `610`).
       - Sincronización en tiempo real contra `audio.currentTime` (sin `setInterval` para notas) + **calibración manual de Offset (`-200` a `+200 ms`)** persistida en `localStorage` (`msn_gh_offset_ms`).
       - Canvas 2D con mástil en perspectiva, líneas de pulso al BPM real (`chart.bpm` / `chart.phaseSec`), barra conectora visual para acordes dobles, colas brillantes para notas largas (con puntos continuos de sustain), partículas de chispas y juicios `PERFECT!` / `GREAT` / `MISS`.
       - **Controles multitáctiles** (`pointerdown` / `pointerup` / `pointercancel` con `touch-action: none`) para tocar acordes dobles en móvil y soporte de teclado en PC (`ev.repeat` ignorado).

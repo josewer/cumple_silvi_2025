@@ -212,6 +212,42 @@
         filter: drop-shadow(0 0 12px #fff) drop-shadow(0 0 16px #ec4899) drop-shadow(0 0 16px #38bdf8);
         animation: ghSupremeChaos 0.22s ease-in-out infinite alternate;
       }
+      .gh-opt-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      .gh-opt-btn {
+        background: rgba(15, 23, 42, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.45);
+        color: #cbd5e1;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 11.5px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+      }
+      .gh-opt-btn.active {
+        background: rgba(34, 197, 94, 0.22);
+        border-color: #4ade80;
+        color: #bbf7d0;
+      }
+      .gh-wrap.gh-optimized .gh-mascots span,
+      .gh-wrap.gh-optimized .gh-mascots.legend span,
+      .gh-wrap.gh-optimized .gh-mascots.rockgod span,
+      .gh-wrap.gh-optimized .gh-mascots.supreme span {
+        filter: none !important;
+      }
+      .gh-wrap.gh-optimized .gh-hud {
+        box-shadow: none !important;
+      }
+      .gh-wrap.gh-optimized .gh-hud.chaos,
+      .gh-wrap.gh-optimized .gh-mascots.rockgod span,
+      .gh-wrap.gh-optimized .gh-mascots.supreme span {
+        animation: none !important;
+      }
       @keyframes ghGodPulse {
         0% { transform: scale(1) rotate(-6deg); }
         100% { transform: scale(1.18) rotate(6deg); }
@@ -436,6 +472,14 @@
     try { localStorage.setItem('msn_gh_offset_ms', String(ms)); } catch (e) {}
   }
 
+  function getSavedOptimized() {
+    try { return localStorage.getItem('msn_gh_optimized') === '1'; } catch (e) { return false; }
+  }
+
+  function saveOptimized(val) {
+    try { localStorage.setItem('msn_gh_optimized', val ? '1' : '0'); } catch (e) {}
+  }
+
   function calcRank(accuracy) {
     if (accuracy >= 92) return 'S';
     if (accuracy >= 80) return 'A';
@@ -520,6 +564,7 @@
 
     let selectedDiff = 'easy';
     let offsetMs = getSavedOffset();
+    let optimizedMode = getSavedOptimized();
 
     // Limpiar sesión al cerrar el modal desde la X
     const closeBtn = document.getElementById('closeGameBtn');
@@ -592,6 +637,9 @@
                 <b id="ghOffsetVal" style="min-width:54px;color:#fde047;">${offsetMs >= 0 ? '+' : ''}${offsetMs} ms</b>
                 <button type="button" id="ghOffsetPlus">+</button>
               </div>
+              <div class="gh-opt-row">
+                <button type="button" id="ghOptBtn" class="gh-opt-btn${optimizedMode ? ' active' : ''}">⚡ Optimizado: ${optimizedMode ? 'ON' : 'OFF'}</button>
+              </div>
               <button type="button" id="ghStartBtn" class="gh-play-btn">${isLive ? '🎸 ¡LANZAR DUELO!' : '🎸 ¡A TOCAR!'}</button>
               <div class="gh-legend">
                 Móvil: toca los botones de abajo (multitáctil para acordes).<br>
@@ -635,6 +683,16 @@
         const pBtn = document.getElementById('ghOffsetPlus');
         if (mBtn) mBtn.addEventListener('click', () => updateOff(-15));
         if (pBtn) pBtn.addEventListener('click', () => updateOff(15));
+
+        const optBtn = document.getElementById('ghOptBtn');
+        if (optBtn) {
+          optBtn.addEventListener('click', () => {
+            optimizedMode = !optimizedMode;
+            saveOptimized(optimizedMode);
+            optBtn.classList.toggle('active', optimizedMode);
+            optBtn.textContent = `⚡ Optimizado: ${optimizedMode ? 'ON' : 'OFF'}`;
+          });
+        }
 
         const startBtn = document.getElementById('ghStartBtn');
         if (startBtn) {
@@ -785,7 +843,7 @@
         `).join('');
 
         content.innerHTML = `
-          <div class="gh-wrap">
+          <div class="gh-wrap${optimizedMode ? ' gh-optimized' : ''}">
             <div class="gh-top-actions">
               <button type="button" id="ghBackBtn" class="gh-mini-btn">← Salir</button>
               <div class="gh-progress-track"><div id="ghProgressFill" class="gh-progress-fill"></div></div>
@@ -937,6 +995,7 @@
       }
 
       function spawnSparks(x, y, color, count) {
+        if (optimizedMode) return;
         for (let i = 0; i < count; i++) {
           const ang = -Math.PI + Math.random() * Math.PI * 2;
           const spd = 65 + Math.random() * 145;
@@ -1244,9 +1303,15 @@
 
       let countdownLeft = 3.0;
       let songStarted = false;
+      let cachedNeckGrad = null;
+      let cachedNeckKey = '';
 
       function renderFrame(now) {
         if (stopped || ended || !ctx || !canvas) return;
+        if (optimizedMode && lastFrameTime && (now - lastFrameTime) < 15.5) {
+          rafId = requestAnimationFrame(renderFrame);
+          return;
+        }
         const dt = lastFrameTime ? Math.min(0.05, (now - lastFrameTime) / 1000) : 0.016;
         lastFrameTime = now;
 
@@ -1283,7 +1348,7 @@
           } else if (n.state === 'holding') {
             if (laneDown[n.lane] && songT <= n.t + n.dur) {
               n.holdScoreAccum += dt * 120 * getMultiplier();
-              if (Math.random() < dt * 28) {
+              if (!optimizedMode && Math.random() < dt * 28) {
                 const hPt = project(n.lane + 0.5, 1);
                 particles.push({
                   x: hPt.x + (Math.random() - 0.5) * 14,
@@ -1316,7 +1381,16 @@
         const overdrive = tier >= 1;
         const beatPeriod = 60 / (chart.bpm || 77.75);
         const phaseSec = chart.phaseSec !== undefined ? chart.phaseSec : 0.21;
-        const beatPhase = (((songT - phaseSec) % beatPeriod) + beatPeriod) % beatPeriod / beatPeriod;
+        let beatPhase = (((songT - phaseSec) % beatPeriod) + beatPeriod) % beatPeriod / beatPeriod;
+        const chartBeats = Array.isArray(chart.beats) && chart.beats.length >= 2 ? chart.beats : null;
+        if (chartBeats && songT >= chartBeats[0] && songT <= chartBeats[chartBeats.length - 1]) {
+          let lo = 0, hi = chartBeats.length - 1;
+          while (hi - lo > 1) {
+            const mid = (lo + hi) >> 1;
+            if (chartBeats[mid] <= songT) lo = mid; else hi = mid;
+          }
+          beatPhase = (songT - chartBeats[lo]) / Math.max(0.05, chartBeats[hi] - chartBeats[lo]);
+        }
         const beatPulse = Math.max(0, 1 - beatPhase * 2.2);
 
         if (mascotHitBoost > 0) mascotHitBoost = Math.max(0, mascotHitBoost - dt * 9);
@@ -1333,42 +1407,51 @@
           shakeAmt = 0;
         }
 
-        const bgGrad = ctx.createLinearGradient(0, 0, 0, g.h);
-        if (tier === 5) {
-          const h1 = Math.floor((songT * 190) % 360);
-          const h2 = (h1 + 120) % 360;
-          const h3 = (h1 + 240) % 360;
-          bgGrad.addColorStop(0, `hsl(${h1}, 90%, 24%)`);
-          bgGrad.addColorStop(0.5, `hsl(${h2}, 92%, 22%)`);
-          bgGrad.addColorStop(1, `hsl(${h3}, 88%, 14%)`);
-        } else if (tier === 4) {
-          const h1 = Math.floor((songT * 75) % 360);
-          const h2 = (h1 + 55) % 360;
-          bgGrad.addColorStop(0, `hsl(${h1}, 75%, 18%)`);
-          bgGrad.addColorStop(0.5, `hsl(${h2}, 82%, 24%)`);
-          bgGrad.addColorStop(1, '#0c041a');
-        } else if (tier === 3) {
-          bgGrad.addColorStop(0, '#2e0249');
-          bgGrad.addColorStop(0.5, '#7e1249');
-          bgGrad.addColorStop(1, '#110622');
-        } else if (tier === 2) {
-          bgGrad.addColorStop(0, '#220636');
-          bgGrad.addColorStop(0.55, '#581c87');
-          bgGrad.addColorStop(1, '#12081c');
-        } else if (tier === 1) {
-          bgGrad.addColorStop(0, '#1b0636');
-          bgGrad.addColorStop(0.55, '#3b0764');
-          bgGrad.addColorStop(1, '#090d1a');
+        if (optimizedMode) {
+          ctx.fillStyle = tier === 5 ? '#1f0b38'
+            : tier === 4 ? '#16092c'
+            : tier === 3 ? '#26083b'
+            : tier === 2 ? '#1e0a30'
+            : tier === 1 ? '#140b29'
+            : '#0a0f21';
         } else {
-          bgGrad.addColorStop(0, '#050816');
-          bgGrad.addColorStop(0.6, '#141132');
-          bgGrad.addColorStop(1, '#090d1a');
+          const bgGrad = ctx.createLinearGradient(0, 0, 0, g.h);
+          if (tier === 5) {
+            const h1 = Math.floor((songT * 190) % 360);
+            const h2 = (h1 + 120) % 360;
+            const h3 = (h1 + 240) % 360;
+            bgGrad.addColorStop(0, `hsl(${h1}, 90%, 24%)`);
+            bgGrad.addColorStop(0.5, `hsl(${h2}, 92%, 22%)`);
+            bgGrad.addColorStop(1, `hsl(${h3}, 88%, 14%)`);
+          } else if (tier === 4) {
+            const h1 = Math.floor((songT * 75) % 360);
+            const h2 = (h1 + 55) % 360;
+            bgGrad.addColorStop(0, `hsl(${h1}, 75%, 18%)`);
+            bgGrad.addColorStop(0.5, `hsl(${h2}, 82%, 24%)`);
+            bgGrad.addColorStop(1, '#0c041a');
+          } else if (tier === 3) {
+            bgGrad.addColorStop(0, '#2e0249');
+            bgGrad.addColorStop(0.5, '#7e1249');
+            bgGrad.addColorStop(1, '#110622');
+          } else if (tier === 2) {
+            bgGrad.addColorStop(0, '#220636');
+            bgGrad.addColorStop(0.55, '#581c87');
+            bgGrad.addColorStop(1, '#12081c');
+          } else if (tier === 1) {
+            bgGrad.addColorStop(0, '#1b0636');
+            bgGrad.addColorStop(0.55, '#3b0764');
+            bgGrad.addColorStop(1, '#090d1a');
+          } else {
+            bgGrad.addColorStop(0, '#050816');
+            bgGrad.addColorStop(0.6, '#141132');
+            bgGrad.addColorStop(1, '#090d1a');
+          }
+          ctx.fillStyle = bgGrad;
         }
-        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, g.w, g.h);
 
         // Chispas ascendentes de escenario (en Dios Supremo: lluvia caótica)
-        const maxBgSparks = tier === 5 ? 85 : tier === 4 ? 52 : tier === 3 ? 34 : 18;
+        const maxBgSparks = optimizedMode ? 0 : (tier === 5 ? 85 : tier === 4 ? 52 : tier === 3 ? 34 : 18);
         if (tier >= 2 && bgSparks.length < maxBgSparks) {
           const spawnCount = tier === 5 ? 3 : 1;
           for (let sc = 0; sc < spawnCount && bgSparks.length < maxBgSparks; sc++) {
@@ -1403,7 +1486,9 @@
         }
 
         // Líneas de velocidad (hyperspace) en Overdrive 2+
-        const maxSpeedLines = tier === 5 ? 38 : tier === 4 ? 22 : tier === 3 ? 14 : 8;
+        const maxSpeedLines = optimizedMode
+          ? (tier >= 3 ? 6 : 3)
+          : (tier === 5 ? 38 : tier === 4 ? 22 : tier === 3 ? 14 : 8);
         if (tier >= 2 && speedLines.length < maxSpeedLines) {
           const slSpawn = tier === 5 ? 2 : 1;
           for (let sc = 0; sc < slSpawn && speedLines.length < maxSpeedLines; sc++) {
@@ -1502,31 +1587,38 @@
         ctx.lineTo(br.x, br.y);
         ctx.lineTo(bl.x, bl.y);
         ctx.closePath();
-        const neckGrad = ctx.createLinearGradient(0, g.topY, 0, g.h);
-        neckGrad.addColorStop(0, '#0f172a');
-        neckGrad.addColorStop(1, '#1e293b');
-        ctx.fillStyle = neckGrad;
+        if (optimizedMode) {
+          const neckKey = `${g.topY}_${g.h}`;
+          if (!cachedNeckGrad || cachedNeckKey !== neckKey) {
+            cachedNeckGrad = ctx.createLinearGradient(0, g.topY, 0, g.h);
+            cachedNeckGrad.addColorStop(0, '#0f172a');
+            cachedNeckGrad.addColorStop(1, '#1e293b');
+            cachedNeckKey = neckKey;
+          }
+          ctx.fillStyle = cachedNeckGrad;
+        } else {
+          const neckGrad = ctx.createLinearGradient(0, g.topY, 0, g.h);
+          neckGrad.addColorStop(0, '#0f172a');
+          neckGrad.addColorStop(1, '#1e293b');
+          ctx.fillStyle = neckGrad;
+        }
         ctx.fill();
         ctx.save();
         if (tier === 4) {
-          ctx.shadowColor = '#ffffff';
-          ctx.shadowBlur = 22;
+          if (!optimizedMode) { ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 22; }
           ctx.strokeStyle = beatPulse > 0.45 ? '#ffffff' : '#fef08a';
           ctx.lineWidth = 4.4;
         } else if (tier === 3) {
           const hue = Math.floor((songT * 220) % 360);
-          ctx.shadowColor = `hsl(${hue}, 95%, 65%)`;
-          ctx.shadowBlur = 18;
+          if (!optimizedMode) { ctx.shadowColor = `hsl(${hue}, 95%, 65%)`; ctx.shadowBlur = 18; }
           ctx.strokeStyle = `hsl(${hue}, 95%, 72%)`;
           ctx.lineWidth = 3.8;
         } else if (tier === 2) {
-          ctx.shadowColor = '#fb7185';
-          ctx.shadowBlur = 16;
+          if (!optimizedMode) { ctx.shadowColor = '#fb7185'; ctx.shadowBlur = 16; }
           ctx.strokeStyle = beatPulse > 0.5 ? '#fef08a' : '#fb7185';
           ctx.lineWidth = 3.4;
         } else if (tier === 1) {
-          ctx.shadowColor = '#facc15';
-          ctx.shadowBlur = 14;
+          if (!optimizedMode) { ctx.shadowColor = '#facc15'; ctx.shadowBlur = 14; }
           ctx.strokeStyle = '#fde047';
           ctx.lineWidth = 3;
         } else {
@@ -1541,8 +1633,10 @@
           ctx.save();
           ctx.strokeStyle = tier === 4 ? 'rgba(255, 255, 255, 0.95)' : 'rgba(254, 240, 138, 0.85)';
           ctx.lineWidth = tier === 4 ? 2.4 : 1.8;
-          ctx.shadowColor = tier === 4 ? '#38bdf8' : '#facc15';
-          ctx.shadowBlur = tier === 4 ? 12 : 8;
+          if (!optimizedMode) {
+            ctx.shadowColor = tier === 4 ? '#38bdf8' : '#facc15';
+            ctx.shadowBlur = tier === 4 ? 12 : 8;
+          }
           [0, lanes].forEach(edgeLane => {
             ctx.beginPath();
             for (let s = 0; s <= 6; s++) {
@@ -1601,19 +1695,39 @@
           stageFlash *= 0.86;
         }
 
-        // Líneas de pulso al BPM real
-        const firstBeat = Math.floor((songT - 0.5) / beatPeriod) * beatPeriod + phaseSec;
+        // Líneas de pulso siguiendo el mapa real de beats (o BPM constante como fallback)
         ctx.strokeStyle = 'rgba(255,255,255,0.12)';
         ctx.lineWidth = 1.2;
-        for (let bt = firstBeat; bt <= songT + scrollTime; bt += beatPeriod) {
-          const p = 1 - (bt - songT) / scrollTime;
-          if (p < 0 || p > 1.05) continue;
-          const pL = project(0, p);
-          const pR = project(lanes, p);
-          ctx.beginPath();
-          ctx.moveTo(pL.x, pL.y);
-          ctx.lineTo(pR.x, pR.y);
-          ctx.stroke();
+        if (chartBeats) {
+          const minBt = songT - 0.5;
+          const maxBt = songT + scrollTime;
+          let lo = 0, hi = chartBeats.length - 1;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (chartBeats[mid] < minBt) lo = mid + 1; else hi = mid;
+          }
+          for (let bi = lo; bi < chartBeats.length && chartBeats[bi] <= maxBt; bi++) {
+            const p = 1 - (chartBeats[bi] - songT) / scrollTime;
+            if (p < 0 || p > 1.05) continue;
+            const pL = project(0, p);
+            const pR = project(lanes, p);
+            ctx.beginPath();
+            ctx.moveTo(pL.x, pL.y);
+            ctx.lineTo(pR.x, pR.y);
+            ctx.stroke();
+          }
+        } else {
+          const firstBeat = Math.floor((songT - 0.5) / beatPeriod) * beatPeriod + phaseSec;
+          for (let bt = firstBeat; bt <= songT + scrollTime; bt += beatPeriod) {
+            const p = 1 - (bt - songT) / scrollTime;
+            if (p < 0 || p > 1.05) continue;
+            const pL = project(0, p);
+            const pR = project(lanes, p);
+            ctx.beginPath();
+            ctx.moveTo(pL.x, pL.y);
+            ctx.lineTo(pR.x, pR.y);
+            ctx.stroke();
+          }
         }
 
         // Separadores de carriles y flash de pulsación / fallo
@@ -1663,7 +1777,7 @@
           const rx = Math.max(15, r.laneW * 0.36) * pulseScale;
           const ry = rx * 0.48;
           ctx.save();
-          if (laneDown[l] || isHoldingLane) {
+          if (!optimizedMode && (laneDown[l] || isHoldingLane)) {
             ctx.shadowColor = isHoldingLane ? '#ffffff' : col.light;
             ctx.shadowBlur = isHoldingLane ? 16 : 10;
           }
@@ -1756,7 +1870,7 @@
           const isChord = (chordCounts.get(n.t) || 0) >= 2;
 
           ctx.save();
-          if (isChord || pHead > 0.88) {
+          if (!optimizedMode && (isChord || pHead > 0.88)) {
             ctx.shadowColor = isChord ? '#fef08a' : col.light;
             ctx.shadowBlur = isChord ? 12 : 8;
           }
@@ -1766,15 +1880,19 @@
           ctx.fillStyle = col.dark;
           ctx.fill();
 
-          const gemGrad = ctx.createRadialGradient(pt.x - rx * 0.2, pt.y - ry * 0.25, rx * 0.08, pt.x, pt.y, rx);
-          gemGrad.addColorStop(0, '#ffffff');
-          gemGrad.addColorStop(0.28, col.light);
-          gemGrad.addColorStop(0.72, col.main);
-          gemGrad.addColorStop(1, col.dark);
+          let gemFill = col.main;
+          if (!optimizedMode) {
+            const gemGrad = ctx.createRadialGradient(pt.x - rx * 0.2, pt.y - ry * 0.25, rx * 0.08, pt.x, pt.y, rx);
+            gemGrad.addColorStop(0, '#ffffff');
+            gemGrad.addColorStop(0.28, col.light);
+            gemGrad.addColorStop(0.72, col.main);
+            gemGrad.addColorStop(1, col.dark);
+            gemFill = gemGrad;
+          }
 
           ctx.beginPath();
           ctx.ellipse(pt.x, pt.y, rx, ry, 0, 0, Math.PI * 2);
-          ctx.fillStyle = gemGrad;
+          ctx.fillStyle = gemFill;
           ctx.fill();
           ctx.lineWidth = isChord ? 2.6 : 2;
           ctx.strokeStyle = isChord ? '#fef08a' : '#ffffff';
@@ -1860,8 +1978,10 @@
           ctx.scale(scale, scale);
           ctx.font = `900 ${pop.fontSize || 22}px Arial, sans-serif`;
           ctx.textAlign = 'center';
-          ctx.shadowColor = pop.color;
-          ctx.shadowBlur = 12;
+          if (!optimizedMode) {
+            ctx.shadowColor = pop.color;
+            ctx.shadowBlur = 12;
+          }
           ctx.fillStyle = '#000';
           ctx.fillText(pop.text, 1.5, 1.5);
           ctx.fillStyle = pop.color;

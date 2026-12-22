@@ -27,6 +27,7 @@
   var lastTrailAt = 0;
   var animId = null;
   var active = false;
+  var paused = false;
   var FLAKES_COUNT = 50;
   var STARS_COUNT = 26;
 
@@ -337,6 +338,10 @@
       }
     }
 
+    if (!active || paused) {
+      animId = null;
+      return;
+    }
     animId = requestAnimationFrame(loop);
   }
 
@@ -457,6 +462,7 @@
     window.addEventListener('resize', resizeCanvas);
 
     function spawnTrail(clientX, clientY) {
+      if (!active || paused) return;
       var now = Date.now();
       if (now - lastTrailAt < 28 || trailFlakes.length >= 65) return;
       lastTrailAt = now;
@@ -492,9 +498,9 @@
     }
   }
 
-  function setActive(enabled) {
-    active = !!enabled;
-    if (active) {
+  function syncPlayback() {
+    var shouldRun = active && !paused;
+    if (shouldRun) {
       buildDom();
       if (rootEl) rootEl.style.display = 'block';
       if (garlandAnchor) garlandAnchor.style.display = 'block';
@@ -509,9 +515,21 @@
     }
   }
 
+  function setActive(enabled) {
+    active = !!enabled;
+    syncPlayback();
+  }
+
+  function setPaused(isPaused) {
+    paused = !!isPaused;
+    syncPlayback();
+  }
+
   window.ChristmasFX = {
     setActive: setActive,
-    isActive: function () { return active; }
+    setPaused: setPaused,
+    isActive: function () { return active; },
+    isPaused: function () { return paused; }
   };
 
   function autoInit() {
