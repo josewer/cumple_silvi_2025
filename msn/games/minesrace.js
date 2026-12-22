@@ -192,13 +192,23 @@
     }
 
     function triggerFogEffect() {
-      fogUntil = Date.now() + 2100;
+      fogUntil = Date.now() + 2200;
       const gridWrap = document.getElementById('mrGridWrapper');
       if (gridWrap) gridWrap.classList.add('foggy');
+      const badge = document.getElementById('mrStatusBadge');
+      if (badge && !gameOver) {
+        badge.style.background = '#e0f2fe';
+        badge.style.color = '#0369a1';
+        badge.style.borderColor = '#7dd3fc';
+        badge.innerHTML = `❄️ <b>¡VENTISCA!</b> ${opponentName} lanzó nieve sobre tu tablero (2s)`;
+      }
       setTimeout(() => {
         const w = document.getElementById('mrGridWrapper');
-        if (w && Date.now() >= fogUntil) w.classList.remove('foggy');
-      }, 2150);
+        if (w && Date.now() >= fogUntil) {
+          w.classList.remove('foggy');
+          if (!gameOver) updateStatusBanner();
+        }
+      }, 2250);
     }
 
     function handleCellClick(idx) {
@@ -268,6 +278,9 @@
       gameOver = true;
       clearTimers();
       window._activeLiveGame = null;
+      const gridWrap = document.getElementById('mrGridWrapper');
+      if (gridWrap) gridWrap.classList.remove('foggy');
+      renderGrid();
 
       const isWinner = winnerSymbol === mySymbol;
       const badge = document.getElementById('mrStatusBadge');
@@ -366,6 +379,22 @@
           if (c > 0) {
             cell.textContent = String(c);
             cell.style.color = NUM_COLORS[c] || '#111';
+          }
+          cell.disabled = true;
+        } else if (gameOver) {
+          const hasMine = !!boardData.mines[i];
+          const hasFlag = !!flagged[i];
+          if (hasMine && hasFlag) {
+            cell.classList.add('mine-ok');
+            cell.textContent = '🚩';
+          } else if (hasMine && !hasFlag) {
+            cell.classList.add('mine-missed');
+            cell.textContent = '💣';
+          } else if (!hasMine && hasFlag) {
+            cell.classList.add('flag-wrong');
+            cell.textContent = '🚩';
+          } else {
+            cell.classList.add('closed');
           }
           cell.disabled = true;
         } else {
@@ -471,11 +500,62 @@
           }
           .mr-grid-wrap {
             position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+          }
+          .mr-grid-wrap .mr-grid {
             transition: filter 0.25s ease;
           }
-          .mr-grid-wrap.foggy {
-            filter: blur(5px) brightness(0.75);
+          .mr-grid-wrap.foggy .mr-grid {
+            filter: blur(4.5px) brightness(0.92) saturate(0.7);
             pointer-events: none;
+          }
+          .mr-blizzard-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 50%, rgba(224,242,254,0.45), rgba(186,230,253,0.72));
+            backdrop-filter: blur(1px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+          }
+          .mr-grid-wrap.foggy .mr-blizzard-overlay {
+            display: flex;
+          }
+          .mr-snow-flake {
+            position: absolute;
+            color: #ffffff;
+            text-shadow: 0 0 6px rgba(56,189,248,0.9);
+            opacity: 0.92;
+            animation: mrSnowBlow 1.15s linear infinite;
+          }
+          @keyframes mrSnowBlow {
+            0% { transform: translate(-18px, -18px) rotate(0deg); opacity: 0.2; }
+            25% { opacity: 0.95; }
+            100% { transform: translate(34px, 46px) rotate(160deg); opacity: 0.1; }
+          }
+          .mr-blizzard-pill {
+            position: relative;
+            z-index: 2;
+            background: rgba(15, 23, 42, 0.86);
+            color: #e0f2fe;
+            border: 1.5px solid #7dd3fc;
+            border-radius: 12px;
+            padding: 8px 14px;
+            text-align: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+          }
+          .mr-blizzard-pill b {
+            display: block;
+            font-size: 13px;
+            color: #ffffff;
+          }
+          .mr-blizzard-pill span {
+            font-size: 10.5px;
+            color: #7dd3fc;
           }
           .mr-grid {
             display: grid;
@@ -506,6 +586,22 @@
           }
           .mr-cell.closed.flagged {
             background: #fef3c7;
+          }
+          .mr-cell.mine-ok {
+            background: #bbf7d0;
+            border: 1.5px solid #16a34a;
+            cursor: default;
+          }
+          .mr-cell.mine-missed {
+            background: #fed7aa;
+            border: 1.5px solid #ea580c;
+            cursor: default;
+          }
+          .mr-cell.flag-wrong {
+            background: #fecaca;
+            border: 1.5px solid #dc2626;
+            text-decoration: line-through;
+            cursor: default;
           }
           .mr-cell.open {
             background: #f8fafc;
@@ -556,6 +652,20 @@
           </div>
           <div id="mrGridWrapper" class="mr-grid-wrap">
             <div class="mr-grid" id="mrGrid"></div>
+            <div id="mrBlizzardOverlay" class="mr-blizzard-overlay">
+              <span class="mr-snow-flake" style="top:8%;left:12%;font-size:18px;animation-delay:0s;">❄️</span>
+              <span class="mr-snow-flake" style="top:18%;left:45%;font-size:14px;animation-delay:0.2s;">❅</span>
+              <span class="mr-snow-flake" style="top:10%;left:78%;font-size:20px;animation-delay:0.4s;">❄️</span>
+              <span class="mr-snow-flake" style="top:42%;left:8%;font-size:15px;animation-delay:0.3s;">❆</span>
+              <span class="mr-snow-flake" style="top:48%;left:82%;font-size:18px;animation-delay:0.1s;">❄️</span>
+              <span class="mr-snow-flake" style="top:72%;left:20%;font-size:19px;animation-delay:0.5s;">❅</span>
+              <span class="mr-snow-flake" style="top:68%;left:55%;font-size:15px;animation-delay:0.15s;">❄️</span>
+              <span class="mr-snow-flake" style="top:78%;left:78%;font-size:17px;animation-delay:0.35s;">❆</span>
+              <div class="mr-blizzard-pill">
+                <b>❄️ ¡VENTISCA DE ${opponentName.toUpperCase()}!</b>
+                <span>Combo de cascada · 2s</span>
+              </div>
+            </div>
           </div>
           <div class="mr-actions">
             <button class="msn-game-launch-btn" style="background:#6c757d;" onclick="if(window.restartLiveMinesRaceGame) window.restartLiveMinesRaceGame(); else openMinesRaceGame();">

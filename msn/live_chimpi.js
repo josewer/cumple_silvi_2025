@@ -1303,6 +1303,7 @@
         else if (data.gameId === 'sharedwheel' && typeof openSharedWheelGame === 'function') openSharedWheelGame();
         else if (data.gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
         else if (data.gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
+        else if (data.gameId === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
         else if (data.gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.puzzleRaceConfig || window._lastPuzzleConfig, true);
       }, 400);
     } else {

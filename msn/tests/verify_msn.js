@@ -104,6 +104,8 @@ test('MSN_GAMES_CATALOG y HUB_GAME_CATEGORIES válidos y completos', () => {
 test('Guitar Hero y minijuegos Live enrutados en live_chimpi.js', () => {
   assert(minigamesCode.includes("'guitarhero'"), 'guitarhero falta en liveGameIds');
   assert(liveCode.includes("data.game === 'guitarhero'"), 'Falta case open_game para guitarhero');
+  assert(liveCode.includes("gameId === 'guitarhero'"), 'Falta accept invite para guitarhero');
+  assert(liveCode.includes("data.gameId === 'guitarhero'"), 'Falta handleIncomingGameInviteResponse para guitarhero');
   assert(liveCode.includes("case 'gh_start':"), 'Falta handler gh_start');
   assert(liveCode.includes("case 'gh_score':"), 'Falta handler gh_score');
   assert(liveCode.includes("case 'gh_finish':"), 'Falta handler gh_finish');

@@ -223,6 +223,7 @@
     function finishGame(winnerSymbol) {
       gameOver = true;
       window._activeLiveGame = null;
+      renderBoard();
       const isWinner = winnerSymbol === mySymbol;
       const badge = document.getElementById('mfStatusBadge');
       if (badge) {
@@ -291,12 +292,18 @@
         const state = revealed[i];
 
         if (state === null) {
-          cell.classList.add('closed');
-          cell.onclick = () => {
-            if (currentTurn === mySymbol && !waitingInit && !gameOver) {
-              applyMove(i, mySymbol, false);
-            }
-          };
+          if (gameOver && boardData.mines[i]) {
+            cell.classList.add('mine-missed');
+            cell.textContent = '💣';
+            cell.disabled = true;
+          } else {
+            cell.classList.add('closed');
+            cell.onclick = () => {
+              if (currentTurn === mySymbol && !waitingInit && !gameOver) {
+                applyMove(i, mySymbol, false);
+              }
+            };
+          }
         } else if (state.type === 'mine') {
           cell.classList.add('mine', state.owner === '🐧' ? 'owner-p1' : 'owner-p2');
           cell.textContent = state.owner === '🐧' ? '🐧' : '🐷';
@@ -393,6 +400,12 @@
           .mf-cell.mine.owner-p2 {
             background: #fce7f3;
             border: 1.5px solid #db2777;
+          }
+          .mf-cell.mine-missed {
+            background: #fef3c7;
+            border: 1.5px solid #f59e0b;
+            opacity: 0.92;
+            cursor: default;
           }
           .mf-actions {
             margin-top: 8px;
