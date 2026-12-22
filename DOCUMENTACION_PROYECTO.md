@@ -373,3 +373,19 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
         - Registrado en `liveGameIds` (`msn/minigames.js`) y enrutado en `msn/live_chimpi.js` (`open_game`, `sendLiveGameInvite`, `gh_start`, `gh_score`, `gh_finish`).
         - En modo Live, ambos móviles reproducen su MP3 local sincronizados con la cuenta atrás `3 → 2 → 1 → ¡LISTO!`, muestran el marcador en vivo (`#ghLiveDuelBar`) y comparan resultados al finalizar para proclamar al ganador.
       - Registrado como **`Guitar Hero MSN`** (`guitarhero`) en `MSN_GAMES_CATALOG` y `HUB_GAME_CATEGORIES` (`'arcade'`) en `msn/minigames.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.
+
+23. **Optimización de Batería en Minijuegos, Modo Optimizado, Salto de Intro y Duración Personalizada:**
+    - **Pausa automática de Navidad en cualquier minijuego (`msn/christmas_fx.js` + `msn/minigames.js`):**
+      - Añadido `window.ChristmasFX.setPaused(paused)` / `isPaused()` para detener el bucle `requestAnimationFrame` de nieve, desactivar `spawnTrail` y ocultar `#xmasFxRoot` sin perder el estado del tema navideño.
+      - En `msn/minigames.js`, `syncChristmasFxForGames()` (conectado a `closeGameModal`, `openParty3DLauncher`, `closeParty3DLauncher` y un `MutationObserver` sobre `#gameModal`) pausa `ChristmasFX` automáticamente al abrir cualquier minijuego y lo reanuda al volver al chat.
+    - **Modo `⚡ Optimizado` en Guitar Hero (`msn/games/guitarhero.js`):**
+      - Interruptor **`⚡ Optimizado: ON / OFF`** (`#ghOptBtn`) en el menú, persistido en `localStorage` (`msn_gh_optimized`).
+      - Cuando está activo (sin alterar el modo normal): desactiva `ctx.shadowBlur` en `renderFrame`, desactiva las partículas (`spawnSparks`, sustain y `bgSparks`), limita `speedLines`, sustituye los gradientes por fotograma (`bgGrad` y `gemGrad`) por colores sólidos y cachea `neckGrad`, limita el renderizado a `~60 FPS` en pantallas de 120 Hz y desactiva filtros `drop-shadow` y animaciones CSS continuas de Overdrive bajo `.gh-wrap.gh-optimized`.
+    - **Salto de intro (`⏭️ Saltar intro`) en Guitar Hero (`msn/games/guitarhero.js`):**
+      - Mantiene la cuenta atrás estándar `3 → 2 → 1 → ¡LISTO!` para todas las canciones.
+      - En canciones con intro larga (`firstNoteT > 5.0 s`), calcula `introSkipTarget = Math.max(0, firstNoteT - 3.0)`.
+      - En **solitario** (`!isLive`) muestra el botón **`⏭️ Saltar intro`** (`#ghSkipIntroBtn`, estilo `.gh-mini-btn`) para saltar directamente a `introSkipTarget`; en **online 1v1** (`isLive`) salta automáticamente a `introSkipTarget` al terminar el `3, 2, 1, ¡LISTO!`.
+    - **Selector de duración personalizada (`msn/games/guitarhero.js`):**
+      - Control **`⏳ Duración`** (`#ghDurMinus` / `#ghDurPlus` / `#ghDurVal`) en el menú, por defecto `Completa` (`customDurationSec = 0`) y ajustable en tramos de `30 s` sin superar `chart.duration`.
+      - Filtra `notes` a `n.t <= effectiveDuration` para calcular precisión/rango de forma justa, adapta la barra de progreso y finaliza la partida al alcanzar `effectiveDuration`.
+      - Sincronizado en duelo online 1v1 enviando `durationSec` dentro de `gh_start` (`_handleRemoteGuitarHeroStart`).

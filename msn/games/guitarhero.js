@@ -565,6 +565,7 @@
     let selectedDiff = 'easy';
     let offsetMs = getSavedOffset();
     let optimizedMode = getSavedOptimized();
+    let customDurationSec = 0; // 0 = Completa
 
     // Limpiar sesión al cerrar el modal desde la X
     const closeBtn = document.getElementById('closeGameBtn');
@@ -637,6 +638,12 @@
                 <b id="ghOffsetVal" style="min-width:54px;color:#fde047;">${offsetMs >= 0 ? '+' : ''}${offsetMs} ms</b>
                 <button type="button" id="ghOffsetPlus">+</button>
               </div>
+              <div class="gh-offset-row">
+                <span>⏳ Duración:</span>
+                <button type="button" id="ghDurMinus">−</button>
+                <b id="ghDurVal" style="min-width:68px;color:#38bdf8;">${(customDurationSec > 0 && customDurationSec < chart.duration) ? formatTime(customDurationSec) : 'Completa'}</b>
+                <button type="button" id="ghDurPlus">+</button>
+              </div>
               <div class="gh-opt-row">
                 <button type="button" id="ghOptBtn" class="gh-opt-btn${optimizedMode ? ' active' : ''}">⚡ Optimizado: ${optimizedMode ? 'ON' : 'OFF'}</button>
               </div>
@@ -653,7 +660,10 @@
         if (bandSel) {
           bandSel.addEventListener('change', () => {
             const firstOfBand = allCharts.find(c => c.artist === bandSel.value);
-            if (firstOfBand) activeChartId = firstOfBand.id;
+            if (firstOfBand) {
+              activeChartId = firstOfBand.id;
+              if (customDurationSec >= firstOfBand.duration) customDurationSec = 0;
+            }
             renderMenu();
           });
         }
@@ -662,6 +672,8 @@
         if (songSel) {
           songSel.addEventListener('change', () => {
             activeChartId = songSel.value;
+            const nextCh = getActiveChart();
+            if (nextCh && customDurationSec >= nextCh.duration) customDurationSec = 0;
             renderMenu();
           });
         }
@@ -684,6 +696,24 @@
         if (mBtn) mBtn.addEventListener('click', () => updateOff(-15));
         if (pBtn) pBtn.addEventListener('click', () => updateOff(15));
 
+        const durValEl = document.getElementById('ghDurVal');
+        const maxCustomDur = Math.floor(Math.max(0, (chart.duration || 60) - 1) / 30) * 30;
+        if (customDurationSec >= (chart.duration || 60)) customDurationSec = 0;
+        const stepDur = dir => {
+          if (maxCustomDur < 30) {
+            customDurationSec = 0;
+          } else if (dir > 0) {
+            customDurationSec = customDurationSec === 0 ? 30 : (customDurationSec + 30 > maxCustomDur ? 0 : customDurationSec + 30);
+          } else {
+            customDurationSec = customDurationSec === 0 ? maxCustomDur : (customDurationSec - 30 < 30 ? 0 : customDurationSec - 30);
+          }
+          if (durValEl) durValEl.textContent = customDurationSec > 0 ? formatTime(customDurationSec) : 'Completa';
+        };
+        const durMinus = document.getElementById('ghDurMinus');
+        const durPlus = document.getElementById('ghDurPlus');
+        if (durMinus) durMinus.addEventListener('click', () => stepDur(-1));
+        if (durPlus) durPlus.addEventListener('click', () => stepDur(1));
+
         const optBtn = document.getElementById('ghOptBtn');
         if (optBtn) {
           optBtn.addEventListener('click', () => {
@@ -698,7 +728,7 @@
         if (startBtn) {
           startBtn.addEventListener('click', () => {
             if (isLive) {
-              sendLiveMsg({ type: 'gh_start', chartId: chart.id, diffKey: selectedDiff });
+              sendLiveMsg({ type: 'gh_start', chartId: chart.id, diffKey: selectedDiff, durationSec: customDurationSec });
             }
             startSong(selectedDiff);
           });
@@ -769,8 +799,9 @@
       const rBtn = document.getElementById('ghRetryBtn');
       const mBtn = document.getElementById('ghMenuBtn');
       if (rBtn) rBtn.addEventListener('click', () => {
-        sendLiveMsg({ type: 'gh_start', chartId: chart.id, diffKey: Object.keys(chart.difficulties).find(k => chart.difficulties[k] === diff) || 'easy' });
-        startSong(Object.keys(chart.difficulties).find(k => chart.difficulties[k] === diff) || 'easy');
+        const dKey = Object.keys(chart.difficulties).find(k => chart.difficulties[k] === diff) || 'easy';
+        sendLiveMsg({ type: 'gh_start', chartId: chart.id, diffKey: dKey, durationSec: customDurationSec });
+        startSong(dKey);
       });
       if (mBtn) mBtn.addEventListener('click', () => renderMenu());
     }
@@ -781,6 +812,7 @@
         activeChartId = data.chartId;
       }
       if (data.diffKey) selectedDiff = data.diffKey;
+      if (typeof data.durationSec === 'number') customDurationSec = data.durationSec;
       startSong(selectedDiff);
     };
 
@@ -820,19 +852,29 @@
       const hitGreat = diff.hitGreat;
       const totalOffsetSec = (chart.offsetMs || 0) / 1000 + offsetMs / 1000;
 
-      // Clonar notas con estado runtime
-      const notes = diff.notes.map((n, idx) => ({
-        id: idx,
-        t: n.t,
-        lane: n.lane,
-        dur: n.dur || 0,
-        state: 'pending', // 'pending' | 'holding' | 'hit' | 'missed'
-        holdScoreAccum: 0
-      }));
+      const effectiveDuration = (customDurationSec > 0 && customDurationSec < (chart.duration || 60))
+        ? customDurationSec
+        : (chart.duration || 60);
+
+      // Clonar notas con estado runtime (filtradas si hay duración personalizada)
+      const notes = diff.notes
+        .filter(n => n.t <= effectiveDuration)
+        .map((n, idx) => ({
+          id: idx,
+          t: n.t,
+          lane: n.lane,
+          dur: n.dur || 0,
+          state: 'pending', // 'pending' | 'holding' | 'hit' | 'missed'
+          holdScoreAccum: 0
+        }));
 
       // Detectar acordes (mismo timestamp) para dibujar barra de unión visual
       const chordCounts = new Map();
       notes.forEach(n => chordCounts.set(n.t, (chordCounts.get(n.t) || 0) + 1));
+
+      const firstNoteT = notes.length > 0 ? notes[0].t : 0;
+      const introSkipTarget = Math.max(0, firstNoteT - 3.0);
+      const hasLongIntro = firstNoteT > 5.0 && introSkipTarget < (effectiveDuration - 5);
 
       if (content) {
         const padsHtml = palette.map((col, i) => `
@@ -846,6 +888,7 @@
           <div class="gh-wrap${optimizedMode ? ' gh-optimized' : ''}">
             <div class="gh-top-actions">
               <button type="button" id="ghBackBtn" class="gh-mini-btn">← Salir</button>
+              ${(!isLive && hasLongIntro) ? '<button type="button" id="ghSkipIntroBtn" class="gh-mini-btn">⏭️ Saltar intro</button>' : ''}
               <div class="gh-progress-track"><div id="ghProgressFill" class="gh-progress-fill"></div></div>
               <span id="ghTimeText" style="font-weight:700;min-width:34px;text-align:right;">0:00</span>
             </div>
@@ -890,6 +933,7 @@
       const chimpiEl = document.getElementById('ghChimpi');
       const padBar = document.getElementById('ghPadBar');
       const backBtn = document.getElementById('ghBackBtn');
+      const skipIntroBtn = document.getElementById('ghSkipIntroBtn');
 
       const audio = new Audio(chart.audio);
       audio.preload = 'auto';
@@ -1306,6 +1350,24 @@
       let cachedNeckGrad = null;
       let cachedNeckKey = '';
 
+      if (skipIntroBtn) {
+        skipIntroBtn.addEventListener('click', () => {
+          if (stopped || ended) return;
+          if (!songStarted) {
+            songStarted = true;
+            countdownLeft = 0;
+            try { audio.currentTime = introSkipTarget; } catch (e) {}
+            audio.play().catch(err => {
+              console.warn('Error reproduciendo audio en Guitar Hero MSN:', err);
+            });
+            showPopup('¡LISTO!', '#fef08a', { life: 0.75, yRatio: 0.42, fontSize: 32 });
+          } else if (audio.currentTime < introSkipTarget) {
+            try { audio.currentTime = introSkipTarget; } catch (e) {}
+          }
+          skipIntroBtn.style.display = 'none';
+        });
+      }
+
       function renderFrame(now) {
         if (stopped || ended || !ctx || !canvas) return;
         if (optimizedMode && lastFrameTime && (now - lastFrameTime) < 15.5) {
@@ -1320,6 +1382,9 @@
           if (countdownLeft <= 0) {
             songStarted = true;
             countdownLeft = 0;
+            if (isLive && hasLongIntro) {
+              try { audio.currentTime = introSkipTarget; } catch (e) {}
+            }
             audio.play().catch(err => {
               console.warn('Error reproduciendo audio en Guitar Hero MSN:', err);
             });
@@ -1327,8 +1392,17 @@
           }
         }
 
+        if (skipIntroBtn && skipIntroBtn.style.display !== 'none' && songStarted && audio.currentTime >= introSkipTarget) {
+          skipIntroBtn.style.display = 'none';
+        }
+
         const songT = songStarted ? (audio.currentTime - totalOffsetSec) : (-countdownLeft - totalOffsetSec);
-        const dur = chart.duration || 60;
+        const dur = effectiveDuration;
+
+        if (songStarted && customDurationSec > 0 && audio.currentTime >= effectiveDuration) {
+          finishSong();
+          return;
+        }
 
         if (progEl) progEl.style.width = `${Math.min(100, (Math.max(0, audio.currentTime) / dur) * 100)}%`;
         if (timeEl) timeEl.textContent = formatTime(audio.currentTime);
