@@ -836,7 +836,15 @@
         if (setupControls) setupControls.style.display = 'none';
 
         const radarCard = document.getElementById('bsRadarCard');
-        if (radarCard) radarCard.style.display = 'block';
+        if (radarCard) {
+          radarCard.style.display = 'block';
+          const statusBadge = document.getElementById('bsStatusBadge');
+          const radarTitle = radarCard.querySelector('.bs-board-title');
+          if (statusBadge && radarTitle) {
+            statusBadge.style.margin = '4px 0 6px 0';
+            radarCard.insertBefore(statusBadge, radarTitle.nextSibling);
+          }
+        }
 
         const defenseSubtext = document.getElementById('bsDefenseSubtext');
         if (defenseSubtext) defenseSubtext.textContent = 'Observa los torpedos del rival y tu 💣 Mina Naval aquí 🌊';
