@@ -359,7 +359,7 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
       3. **Sum 41 — *Still Waiting*** (`msn/games/charts/sum_41.js`): `163.27 s`, `96.1 BPM`, `259 beats` (Fácil `119`, Medio `287`, Difícil `403`).
       4. **Linkin Park — *Faint*** (`msn/games/charts/linkin_park.js`): `168.33 s`, `135.0 BPM`, `375 beats` (Fácil `108`, Medio `277`, Difícil `385`).
       5. **The Killers — *Mr. Brightside*** (`msn/games/charts/the_killers.js`): `227.63 s`, `147.9 BPM`, `557 beats` (Fácil `166`, Medio `438`, Difícil `610`).
-      - Sincronización en tiempo real contra `audio.currentTime` (sin `setInterval` para notas) + **calibración manual de Offset (`-200` a `+200 ms`)** persistida en `localStorage` (`msn_gh_offset_ms`).
+      - Sincronización en tiempo real contra `audio.currentTime` (sin `setInterval` para notas) + **calibración manual de Offset (`-200` a `+200 ms`)** por sesión (siempre inicia en `0 ms`, sin guardarse en `localStorage`, y permite volver a `0 ms` al cruzar de signo o pulsando el valor).
       - Canvas 2D con mástil en perspectiva, líneas de pulso al BPM real (`chart.bpm` / `chart.phaseSec`), barra conectora visual para acordes dobles, colas brillantes para notas largas (con puntos continuos de sustain), partículas de chispas y juicios `PERFECT!` / `GREAT` / `MISS`.
       - **Controles multitáctiles** (`pointerdown` / `pointerup` / `pointercancel` con `touch-action: none`) para tocar acordes dobles en móvil y soporte de teclado en PC (`ev.repeat` ignorado).
       - **HUD Pinchi 🐧 & Chimpi 🐷**, combo, *Rock Meter*, juicios en español (**`¡PERFECTO!`** 100 pts, **`¡GENIAL!`** 60 pts, **`¡BIEN!`** 30 pts, **`¡FALLO!`** 0 pts), récords por canción y dificultad en `localStorage` (`msn_gh_best_<chartId>_<diff>`) con rangos `S` / `A` / `B` / `C`.
@@ -389,3 +389,5 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
       - Control **`⏳ Duración`** (`#ghDurMinus` / `#ghDurPlus` / `#ghDurVal`) en el menú, por defecto `Completa` (`customDurationSec = 0`) y ajustable en tramos de `30 s` sin superar `chart.duration`.
       - Filtra `notes` a `n.t <= effectiveDuration` para calcular precisión/rango de forma justa, adapta la barra de progreso y finaliza la partida al alcanzar `effectiveDuration`.
       - Sincronizado en duelo online 1v1 enviando `durationSec` dentro de `gh_start` (`_handleRemoteGuitarHeroStart`).
+    - **Hundir la Flota — Indicador de turno sobre el radar rival (`msn/games/battleship.js`):**
+      - Al pasar a la fase de combate (`#bsRadarCard`), `#bsStatusBadge` se mueve automáticamente dentro del recuadro del **Radar de Ataque** (debajo del título y encima de las armas/cuadrícula) para mostrar de quién es el turno directamente sobre el mapa donde se dispara.

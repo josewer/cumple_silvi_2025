@@ -461,15 +461,8 @@
     return false;
   }
 
-  function getSavedOffset() {
-    try {
-      const val = parseInt(localStorage.getItem('msn_gh_offset_ms'), 10);
-      return isNaN(val) ? 0 : Math.max(-200, Math.min(200, val));
-    } catch (e) { return 0; }
-  }
-
-  function saveOffset(ms) {
-    try { localStorage.setItem('msn_gh_offset_ms', String(ms)); } catch (e) {}
+  function clearLegacySavedOffset() {
+    try { localStorage.removeItem('msn_gh_offset_ms'); } catch (e) {}
   }
 
   function getSavedOptimized() {
@@ -562,8 +555,9 @@
       return;
     }
 
+    clearLegacySavedOffset();
     let selectedDiff = 'easy';
-    let offsetMs = getSavedOffset();
+    let offsetMs = 0;
     let optimizedMode = getSavedOptimized();
     let customDurationSec = 0; // 0 = Completa
 
@@ -635,7 +629,7 @@
               <div class="gh-offset-row">
                 <span>⏱️ Calibración audio:</span>
                 <button type="button" id="ghOffsetMinus">−</button>
-                <b id="ghOffsetVal" style="min-width:54px;color:#fde047;">${offsetMs >= 0 ? '+' : ''}${offsetMs} ms</b>
+                <b id="ghOffsetVal" title="Pulsa para restablecer a 0 ms" style="min-width:54px;color:#fde047;cursor:pointer;">${offsetMs >= 0 ? '+' : ''}${offsetMs} ms</b>
                 <button type="button" id="ghOffsetPlus">+</button>
               </div>
               <div class="gh-offset-row">
@@ -686,15 +680,23 @@
         });
 
         const offVal = document.getElementById('ghOffsetVal');
-        const updateOff = delta => {
-          offsetMs = Math.max(-200, Math.min(200, offsetMs + delta));
-          saveOffset(offsetMs);
+        const renderOffVal = () => {
           if (offVal) offVal.textContent = `${offsetMs >= 0 ? '+' : ''}${offsetMs} ms`;
+        };
+        const updateOff = delta => {
+          const next = offsetMs + delta;
+          if ((offsetMs < 0 && next > 0) || (offsetMs > 0 && next < 0)) {
+            offsetMs = 0;
+          } else {
+            offsetMs = Math.max(-200, Math.min(200, next));
+          }
+          renderOffVal();
         };
         const mBtn = document.getElementById('ghOffsetMinus');
         const pBtn = document.getElementById('ghOffsetPlus');
         if (mBtn) mBtn.addEventListener('click', () => updateOff(-15));
         if (pBtn) pBtn.addEventListener('click', () => updateOff(15));
+        if (offVal) offVal.addEventListener('click', () => { offsetMs = 0; renderOffVal(); });
 
         const durValEl = document.getElementById('ghDurVal');
         const maxCustomDur = Math.floor(Math.max(0, (chart.duration || 60) - 1) / 30) * 30;
