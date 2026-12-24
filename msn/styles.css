@@ -1382,6 +1382,8 @@
       position: relative;
     }
     .msg-row-wrap .message {
+      user-select: none;
+      -webkit-user-select: none;
       -webkit-touch-callout: none;
     }
     .msg-react-picker {

@@ -509,6 +509,10 @@
         });
 
         function openReactionPicker() {
+          try {
+            const sel = window.getSelection && window.getSelection();
+            if (sel) sel.removeAllRanges();
+          } catch (e) {}
           chat.querySelectorAll('.msg-react-picker.open').forEach(p => {
             if (p !== picker) p.classList.remove('open');
           });
