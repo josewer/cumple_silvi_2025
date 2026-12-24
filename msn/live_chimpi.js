@@ -50,8 +50,42 @@
   let lastPinchiError = '';
 
   // Crear o actualizar la barra de estado en directo en la parte superior
+  let lastWasConnected = false;
+
   function updateLiveUI(status, isConnected, errorDetail) {
     if (errorDetail) lastPinchiError = String(errorDetail);
+
+    if (isConnected && !lastWasConnected) {
+      lastWasConnected = true;
+      const partnerName = isChimpiMode ? 'Pinchi 🐧' : 'Chimpi 🐷';
+      const partnerAvatar = isChimpiMode ? './resources/pinchi_1.png' : './resources/chimpi_1.png';
+      const partnerSubEl = document.querySelector('.mobile-contact-status');
+      const partnerSub = partnerSubEl ? partnerSubEl.textContent : '';
+      if (typeof window.showMsnPresenceToast === 'function') {
+        window.showMsnPresenceToast({
+          isOnline: true,
+          name: partnerName,
+          avatar: partnerAvatar,
+          subnick: partnerSub
+        });
+      }
+      if (activeConn && activeConn.open && typeof window.getMySubnick === 'function') {
+        try {
+          activeConn.send({ type: 'subnick_update', subnick: window.getMySubnick() });
+        } catch (e) {}
+      }
+    } else if (!isConnected && lastWasConnected) {
+      lastWasConnected = false;
+      const partnerName = isChimpiMode ? 'Pinchi 🐧' : 'Chimpi 🐷';
+      const partnerAvatar = isChimpiMode ? './resources/pinchi_1.png' : './resources/chimpi_1.png';
+      if (typeof window.showMsnPresenceToast === 'function') {
+        window.showMsnPresenceToast({
+          isOnline: false,
+          name: partnerName,
+          avatar: partnerAvatar
+        });
+      }
+    }
     let banner = document.getElementById('liveStatusBanner');
     if (!banner) {
       banner = document.createElement('div');
@@ -647,13 +681,6 @@
   // Manejo de datos WebRTC
   function setupConnectionDataHandlers(conn) {
     let lastDataReceived = Date.now();
-
-    // Enviar nuestro subnick/estado actual nada más conectar
-    if (conn && conn.open && typeof window.getMySubnick === 'function') {
-      try {
-        conn.send({ type: 'subnick_update', subnick: window.getMySubnick() });
-      } catch (e) {}
-    }
 
     // Heartbeat periódico bidireccional (ping/pong) para mantener vivo el canal y detectar zombis
     if (heartbeatInterval) clearInterval(heartbeatInterval);

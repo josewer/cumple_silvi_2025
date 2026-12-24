@@ -279,11 +279,40 @@
         }, false);
       }
 
-      // Desbloquear audio en el primer toque (imprescindible en móvil)
-      document.body.addEventListener('pointerdown', () => {
+      // Desbloquear audio en el primer toque/clic válido (iOS/Android requieren touchstart o click)
+      let audioUnlocked = false;
+      function unlockMobileAudio() {
+        if (audioUnlocked) return;
+        audioUnlocked = true;
+        ['touchstart', 'click', 'keydown'].forEach(evt => {
+          document.removeEventListener(evt, unlockMobileAudio, true);
+        });
         if (buzzSound) buzzSound.load();
         if (soundNotification) soundNotification.load();
-      }, { once: true });
+        const onlineSound = document.getElementById('onlineSound');
+        if (onlineSound) {
+          onlineSound.load();
+          try {
+            onlineSound.muted = true;
+            const p = onlineSound.play();
+            if (p && typeof p.then === 'function') {
+              p.then(() => {
+                onlineSound.pause();
+                onlineSound.currentTime = 0;
+                onlineSound.muted = false;
+              }).catch(() => {
+                onlineSound.muted = false;
+                audioUnlocked = false;
+              });
+            } else {
+              onlineSound.muted = false;
+            }
+          } catch (e) { onlineSound.muted = false; }
+        }
+      }
+      ['touchstart', 'click', 'keydown'].forEach(evt => {
+        document.addEventListener(evt, unlockMobileAudio, { capture: true, passive: true });
+      });
 
       const typingIndicator = document.getElementById('typingIndicator');
       function showTyping() {
@@ -1419,6 +1448,80 @@
         chat.addEventListener('scroll', () => {
           chat.querySelectorAll('.msg-react-picker.open').forEach(p => p.classList.remove('open'));
         }, { passive: true });
+      })();
+
+      // Ventanita clásica MSN de conexión / desconexión
+      (function initMsnPresenceToast() {
+        let hideTimer = null;
+
+        window.showMsnPresenceToast = function (opts) {
+          if (!opts || typeof document === 'undefined') return;
+          const isOnline = !!opts.isOnline;
+          const name = opts.name || 'Contacto';
+          const avatar = opts.avatar || './resources/chimpi_1.png';
+          const subnick = opts.subnick || '';
+
+          let toast = document.getElementById('msnPresenceToast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'msnPresenceToast';
+            toast.className = 'msn-presence-toast';
+            document.body.appendChild(toast);
+          }
+
+          toast.innerHTML = `
+            <div class="msn-presence-bar">
+              <span class="msn-presence-bar-title">
+                <img src="./resources/msn_logo.png" alt="MSN"> MSN Messenger
+              </span>
+              <button type="button" class="msn-presence-close" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="msn-presence-body">
+              <div class="msn-presence-avatar" style="background-image:url('${avatar}');"></div>
+              <div class="msn-presence-text">
+                <strong>${name}</strong>
+                <span>${isOnline ? 'ha iniciado sesión' : 'se ha desconectado'}</span>
+                ${isOnline && subnick ? `<div class="msn-presence-sub">${subnick}</div>` : ''}
+              </div>
+            </div>
+          `;
+
+          const closeBtn = toast.querySelector('.msn-presence-close');
+          if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+              toast.classList.remove('show');
+              clearTimeout(hideTimer);
+            });
+          }
+
+          if (isOnline) {
+            const onlineAudio = document.getElementById('onlineSound');
+            if (onlineAudio) {
+              onlineAudio.muted = false;
+              onlineAudio.volume = 1;
+              if (onlineAudio.readyState === 0) onlineAudio.load();
+              onlineAudio.currentTime = 0;
+              const playPromise = onlineAudio.play();
+              if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {
+                  const retryOnTap = () => {
+                    onlineAudio.muted = false;
+                    onlineAudio.currentTime = 0;
+                    onlineAudio.play().catch(() => {});
+                  };
+                  document.addEventListener('touchstart', retryOnTap, { once: true, capture: true, passive: true });
+                  document.addEventListener('click', retryOnTap, { once: true, capture: true });
+                });
+              }
+            }
+          }
+
+          clearTimeout(hideTimer);
+          requestAnimationFrame(() => toast.classList.add('show'));
+          hideTimer = setTimeout(() => {
+            toast.classList.remove('show');
+          }, 4500);
+        };
       })();
 
 

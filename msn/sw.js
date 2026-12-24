@@ -1,5 +1,5 @@
-// Service Worker v88 - Chimpi & Pinchi Party 3D Deluxe (styles.css/app.js separados + Network-First para código)
-const CACHE_NAME = 'msn-pinchi-v88';
+// Service Worker v89 - Chimpi & Pinchi Party 3D Deluxe (styles.css/app.js separados + Network-First para código)
+const CACHE_NAME = 'msn-pinchi-v89';
 
 const CORE_ASSETS = [
   './',
@@ -98,6 +98,7 @@ const CORE_ASSETS = [
   // Audios y efectos de sonido principales
   './resources/msn-zumbido.mp3',
   './resources/msn-sound-notification.mp3',
+  './resources/msn-is-online.mp3',
   // Vídeos interactivos
   './resources/msn-pig-dance.mp4',
   './resources/msn-guitarra.mp4',
