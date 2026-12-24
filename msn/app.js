@@ -1643,6 +1643,29 @@
                 });
               }
             }
+          } else {
+            try {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                const ctx = new AudioCtx();
+                const playOffNote = (freq, start, dur) => {
+                  const osc = ctx.createOscillator();
+                  const gain = ctx.createGain();
+                  osc.type = 'triangle';
+                  osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+                  gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+                  gain.gain.exponentialRampToValueAtTime(0.11, ctx.currentTime + start + 0.02);
+                  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + dur);
+                  osc.connect(gain);
+                  gain.connect(ctx.destination);
+                  osc.start(ctx.currentTime + start);
+                  osc.stop(ctx.currentTime + start + dur);
+                };
+                playOffNote(783.99, 0.02, 0.16); // G5
+                playOffNote(523.25, 0.14, 0.24); // C5
+                setTimeout(() => { try { ctx.close(); } catch (e) {} }, 600);
+              }
+            } catch (e) {}
           }
 
           clearTimeout(hideTimer);
