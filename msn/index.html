@@ -123,6 +123,7 @@
         <div class="mobile-contact-name">Chimpi 🐷 <span class="status-badge">(En línea)</span></div>
         <div class="mobile-contact-status">🎵 Escuchando: Avril Lavigne - Complicated</div>
       </div>
+      <button id="subnickEditBtn" class="subnick-edit-btn" type="button" title="Cambiar mi estado">✏️ Estado</button>
     </div>
 
     <div id="confetti-container"
@@ -196,6 +197,28 @@
       <button id="avatarLightboxClose" class="avatar-lightbox-close" type="button" title="Cerrar">&times;</button>
       <img id="avatarLightboxImg" class="avatar-lightbox-img" src="" alt="Avatar ampliado" />
       <div id="avatarLightboxLabel" class="avatar-lightbox-label"></div>
+    </div>
+  </div>
+
+  <!-- Modal rápido de Estado / Subnick -->
+  <div id="subnickModal" class="subnick-modal" style="display:none;">
+    <div class="subnick-card">
+      <div class="subnick-header">
+        <span>✏️ Tu estado / subnick</span>
+        <button id="subnickCloseBtn" type="button" class="subnick-close-btn">&times;</button>
+      </div>
+      <div id="subnickMyPreview" class="subnick-my-preview"></div>
+      <div class="subnick-presets">
+        <button type="button" class="subnick-preset-btn" data-subnick="❤️ Pensando en ti">❤️ Pensando en ti</button>
+        <button type="button" class="subnick-preset-btn" data-subnick="🎮 Listo para jugar">🎮 Listo para jugar</button>
+        <button type="button" class="subnick-preset-btn" data-subnick="🎵 Escuchando: Avril Lavigne - Complicated">🎵 Escuchando: Avril Lavigne - Complicated</button>
+        <button type="button" class="subnick-preset-btn" data-subnick="🐷 Haciendo el cerdito">🐷 Haciendo el cerdito</button>
+        <button type="button" class="subnick-preset-btn" data-subnick="🐧 Haciendo la pinchigüina">🐧 Haciendo la pinchigüina</button>
+      </div>
+      <div class="subnick-custom-row">
+        <input id="subnickInput" type="text" maxlength="60" placeholder="Escribe tu estado personalizado..." />
+        <button id="subnickSaveBtn" type="button">Guardar</button>
+      </div>
     </div>
   </div>
 

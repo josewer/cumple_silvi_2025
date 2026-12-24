@@ -1373,3 +1373,172 @@
       cursor: pointer;
       padding: 0 2px;
     }
+
+    /* Reacciones rápidas a mensajes (pulsación larga estilo WhatsApp) */
+    .msg-row-wrap {
+      display: inline-flex;
+      align-items: center;
+      max-width: 100%;
+      position: relative;
+    }
+    .msg-row-wrap .message {
+      -webkit-touch-callout: none;
+    }
+    .msg-react-picker {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 5px);
+      left: 0;
+      align-items: center;
+      gap: 4px;
+      background: #ffffff;
+      border: 1px solid #93c5fd;
+      border-radius: 999px;
+      padding: 4px 8px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      z-index: 40;
+      white-space: nowrap;
+    }
+    .message-container.pinchi .msg-react-picker {
+      left: auto;
+      right: 0;
+    }
+    .msg-react-picker.open {
+      display: inline-flex;
+    }
+    .msg-react-opt {
+      background: none;
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 2px 3px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+    .msg-react-opt:hover { background: #eff6ff; transform: scale(1.15); }
+    .msg-reactions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .message-container.pinchi .msg-reactions {
+      justify-content: flex-end;
+    }
+    .msg-react-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .msg-react-pill.mine {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      color: #1e40af;
+    }
+
+    /* Botón y modal de Estado / Subnick en vivo */
+    .subnick-edit-btn {
+      margin-left: auto;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #70a1ff;
+      color: #004a9f;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .subnick-edit-btn:hover { background: #eaf4ff; }
+    .subnick-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      z-index: 99995;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .subnick-card {
+      width: 100%;
+      max-width: 340px;
+      background: #ffffff;
+      border: 2px solid #0078d7;
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    .subnick-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: bold;
+      color: #004a9f;
+      font-size: 13.5px;
+      margin-bottom: 8px;
+    }
+    .subnick-close-btn {
+      background: none;
+      border: none;
+      font-size: 19px;
+      line-height: 1;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .subnick-my-preview {
+      font-size: 11.5px;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+    }
+    .subnick-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .subnick-preset-btn {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .subnick-preset-btn:hover { background: #dbeafe; }
+    .subnick-custom-row {
+      display: flex;
+      gap: 6px;
+    }
+    .subnick-custom-row input {
+      flex: 1;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .subnick-custom-row button {
+      background: #0078d7;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }

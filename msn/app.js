@@ -310,18 +310,77 @@
 
       let nivelesHecho = [];
 
-      function addMessage(text, sender, link, img, action, isRemote) {
+      const REACTION_EMOJIS = ['❤️', '😂', '😊', '😢', '😡', '🐧', '🐷'];
+      const messageReactionsMap = new Map(); // msgId -> Map(emoji -> Set(actor))
+
+      function getLocalActorKey() {
+        return window._isChimpiMode ? 'chimpi' : 'pinchi';
+      }
+
+      function renderMessageReactions(msgId) {
+        const container = chat.querySelector(`.message-container[data-msg-id="${msgId}"]`);
+        if (!container) return;
+        const bar = container.querySelector('.msg-reactions');
+        if (!bar) return;
+        const emojiMap = messageReactionsMap.get(msgId);
+        bar.innerHTML = '';
+        if (!emojiMap) return;
+        const me = getLocalActorKey();
+        emojiMap.forEach((actors, emoji) => {
+          if (!actors || actors.size === 0) return;
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'msg-react-pill' + (actors.has(me) ? ' mine' : '');
+          pill.textContent = actors.size > 1 ? `${emoji} ${actors.size}` : emoji;
+          pill.addEventListener('click', () => {
+            const willActivate = !actors.has(me);
+            applyMessageReaction(msgId, emoji, willActivate, me, false);
+          });
+          bar.appendChild(pill);
+        });
+      }
+
+      function applyMessageReaction(msgId, emoji, active, by, isRemote) {
+        if (!msgId || !emoji) return;
+        const actor = by || getLocalActorKey();
+        let emojiMap = messageReactionsMap.get(msgId);
+        if (!emojiMap) {
+          emojiMap = new Map();
+          messageReactionsMap.set(msgId, emojiMap);
+        }
+        let actors = emojiMap.get(emoji);
+        if (!actors) {
+          actors = new Set();
+          emojiMap.set(emoji, actors);
+        }
+        if (active) {
+          actors.add(actor);
+        } else {
+          actors.delete(actor);
+        }
+        renderMessageReactions(msgId);
+
+        if (!isRemote && typeof window.sendLiveReaction === 'function') {
+          window.sendLiveReaction(msgId, emoji, !!active, actor);
+        }
+      }
+      window.applyMessageReaction = applyMessageReaction;
+
+      function addMessage(text, sender, link, img, action, isRemote, msgId) {
         if (sender === 'chimpy') {
           hideTyping();
         }
 
+        const finalMsgId = msgId || ('m_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+
         // Si es un mensaje local y hay conexión en directo P2P activa, retransmitir
         if (!isRemote && typeof window.broadcastLiveMessage === 'function') {
-          window.broadcastLiveMessage(text, sender);
+          window.broadcastLiveMessage(text, sender, finalMsgId);
         }
 
         const container = document.createElement('div');
         container.className = 'message-container ' + sender;
+        container.setAttribute('data-msg-id', finalMsgId);
 
         const nick = document.createElement('div');
         nick.className = 'nick';
@@ -422,7 +481,77 @@
         }
 
         lastSender = sender;
-        container.appendChild(msg);
+
+        const rowWrap = document.createElement('div');
+        rowWrap.className = 'msg-row-wrap';
+        rowWrap.appendChild(msg);
+
+        const picker = document.createElement('div');
+        picker.className = 'msg-react-picker';
+        REACTION_EMOJIS.forEach(em => {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = 'msg-react-opt';
+          opt.textContent = em;
+          opt.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const me = getLocalActorKey();
+            const emojiMap = messageReactionsMap.get(finalMsgId);
+            const already = !!(emojiMap && emojiMap.get(em) && emojiMap.get(em).has(me));
+            applyMessageReaction(finalMsgId, em, !already, me, false);
+            picker.classList.remove('open');
+          });
+          picker.appendChild(opt);
+        });
+
+        function openReactionPicker() {
+          chat.querySelectorAll('.msg-react-picker.open').forEach(p => {
+            if (p !== picker) p.classList.remove('open');
+          });
+          picker.classList.add('open');
+        }
+
+        let longPressTimer = null;
+        let pressStartX = 0;
+        let pressStartY = 0;
+        const cancelLongPress = () => {
+          if (longPressTimer) {
+            clearTimeout(longPressTimer);
+            longPressTimer = null;
+          }
+        };
+
+        msg.addEventListener('pointerdown', (ev) => {
+          if (ev.button && ev.button !== 0) return;
+          pressStartX = ev.clientX;
+          pressStartY = ev.clientY;
+          cancelLongPress();
+          longPressTimer = setTimeout(() => {
+            longPressTimer = null;
+            openReactionPicker();
+          }, 420);
+        });
+        msg.addEventListener('pointermove', (ev) => {
+          if (!longPressTimer) return;
+          if (Math.abs(ev.clientX - pressStartX) > 10 || Math.abs(ev.clientY - pressStartY) > 10) {
+            cancelLongPress();
+          }
+        });
+        msg.addEventListener('pointerup', cancelLongPress);
+        msg.addEventListener('pointercancel', cancelLongPress);
+        msg.addEventListener('contextmenu', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          openReactionPicker();
+        });
+
+        rowWrap.appendChild(picker);
+
+        const reactionsBar = document.createElement('div');
+        reactionsBar.className = 'msg-reactions';
+
+        container.appendChild(rowWrap);
+        container.appendChild(reactionsBar);
         chat.appendChild(container);
         chat.scrollTop = chat.scrollHeight;
       }
@@ -1189,6 +1318,84 @@
           if (e.key === 'Escape' && lightbox && lightbox.style.display === 'flex') {
             closeAvatarLightbox();
           }
+        });
+      })();
+
+      // Estado / Subnick en vivo sincronizado por P2P
+      (function initSubnickFeature() {
+        const SUBNICK_KEY = 'msn_my_subnick';
+        const DEFAULT_SUBNICK = '🎵 Escuchando: Avril Lavigne - Complicated';
+
+        function getMySubnick() {
+          try {
+            return localStorage.getItem(SUBNICK_KEY) || DEFAULT_SUBNICK;
+          } catch (e) {
+            return DEFAULT_SUBNICK;
+          }
+        }
+        window.getMySubnick = getMySubnick;
+
+        window.applyRemoteSubnick = function (subnick) {
+          const el = document.querySelector('.mobile-contact-status');
+          if (el && typeof subnick === 'string' && subnick.trim()) {
+            el.textContent = subnick.trim();
+          }
+        };
+
+        const editBtn = document.getElementById('subnickEditBtn');
+        const modal = document.getElementById('subnickModal');
+        const closeBtn = document.getElementById('subnickCloseBtn');
+        const previewEl = document.getElementById('subnickMyPreview');
+        const inputEl = document.getElementById('subnickInput');
+        const saveBtn = document.getElementById('subnickSaveBtn');
+
+        function updatePreview() {
+          if (previewEl) {
+            previewEl.textContent = `Estado actual: ${getMySubnick()}`;
+          }
+        }
+
+        function saveAndBroadcastSubnick(val) {
+          const clean = (val || '').trim();
+          if (!clean) return;
+          try { localStorage.setItem(SUBNICK_KEY, clean); } catch (e) {}
+          updatePreview();
+          if (typeof window.sendLiveSubnick === 'function') {
+            window.sendLiveSubnick(clean);
+          }
+          if (modal) modal.style.display = 'none';
+        }
+
+        if (editBtn && modal) {
+          editBtn.addEventListener('click', () => {
+            updatePreview();
+            if (inputEl) inputEl.value = getMySubnick();
+            modal.style.display = 'flex';
+          });
+        }
+        if (closeBtn && modal) {
+          closeBtn.addEventListener('click', () => { modal.style.display = 'none'; });
+        }
+        if (modal) {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.style.display = 'none';
+          });
+          modal.querySelectorAll('.subnick-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              saveAndBroadcastSubnick(btn.getAttribute('data-subnick'));
+            });
+          });
+        }
+        if (saveBtn && inputEl) {
+          saveBtn.addEventListener('click', () => saveAndBroadcastSubnick(inputEl.value));
+          inputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') saveAndBroadcastSubnick(inputEl.value);
+          });
+        }
+
+        // Cerrar pickers de reacción al tocar fuera
+        document.addEventListener('click', () => {
+          chat.querySelectorAll('.msg-react-picker.open').forEach(p => p.classList.remove('open'));
         });
       })();
 

@@ -648,6 +648,13 @@
   function setupConnectionDataHandlers(conn) {
     let lastDataReceived = Date.now();
 
+    // Enviar nuestro subnick/estado actual nada más conectar
+    if (conn && conn.open && typeof window.getMySubnick === 'function') {
+      try {
+        conn.send({ type: 'subnick_update', subnick: window.getMySubnick() });
+      } catch (e) {}
+    }
+
     // Heartbeat periódico bidireccional (ping/pong) para mantener vivo el canal y detectar zombis
     if (heartbeatInterval) clearInterval(heartbeatInterval);
     heartbeatInterval = setInterval(() => {
@@ -703,6 +710,18 @@
 
         case 'chat':
           handleIncomingChatMessage(data);
+          break;
+
+        case 'chat_reaction':
+          if (typeof window.applyMessageReaction === 'function') {
+            window.applyMessageReaction(data.msgId, data.emoji, !!data.active, data.by, true);
+          }
+          break;
+
+        case 'subnick_update':
+          if (typeof window.applyRemoteSubnick === 'function') {
+            window.applyRemoteSubnick(data.subnick);
+          }
           break;
 
         case 'buzz':
@@ -960,7 +979,7 @@
   }
 
   // Retransmitir mensaje a la otra persona cuando el usuario local envía algo
-  window.broadcastLiveMessage = function (text, sender) {
+  window.broadcastLiveMessage = function (text, sender, msgId) {
     if (!activeConn || !activeConn.open) {
       console.log('Mensaje no transmitido: conexión P2P no abierta actualmente.');
       if (isChimpiMode) {
@@ -979,7 +998,8 @@
       activeConn.send({
         type: 'chat',
         text: text,
-        sender: sender
+        sender: sender,
+        msgId: msgId || null
       });
       activeConn.send({
         type: 'typing',
@@ -990,11 +1010,36 @@
     }
   };
 
+  window.sendLiveReaction = function (msgId, emoji, active, by) {
+    if (activeConn && activeConn.open) {
+      try {
+        activeConn.send({
+          type: 'chat_reaction',
+          msgId: msgId,
+          emoji: emoji,
+          active: !!active,
+          by: by
+        });
+      } catch (e) {}
+    }
+  };
+
+  window.sendLiveSubnick = function (subnick) {
+    if (activeConn && activeConn.open) {
+      try {
+        activeConn.send({
+          type: 'subnick_update',
+          subnick: subnick
+        });
+      } catch (e) {}
+    }
+  };
+
   function handleIncomingChatMessage(data) {
     if (typeof addMessage === 'function') {
       const sender = data.sender || 'chimpy';
       // Pasamos isRemote = true para que no rebote de vuelta
-      addMessage(data.text, sender, null, null, null, true);
+      addMessage(data.text, sender, null, null, null, true, data.msgId || null);
     }
     const sound = document.getElementById('soundNotification');
     if (sound) {
