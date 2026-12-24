@@ -354,6 +354,10 @@
           emojiMap.set(emoji, actors);
         }
         if (active) {
+          // Máximo 1 reacción por persona en el mismo mensaje (reemplaza la anterior)
+          emojiMap.forEach((set, em) => {
+            if (em !== emoji) set.delete(actor);
+          });
           actors.add(actor);
         } else {
           actors.delete(actor);
@@ -509,6 +513,17 @@
             if (p !== picker) p.classList.remove('open');
           });
           picker.classList.add('open');
+          const rect = msg.getBoundingClientRect();
+          const pRect = picker.getBoundingClientRect();
+          const margin = 8;
+          const left = Math.max(
+            margin,
+            Math.min(window.innerWidth - pRect.width - margin, rect.left + (rect.width / 2) - (pRect.width / 2))
+          );
+          const topAbove = rect.top - pRect.height - 6;
+          const top = topAbove >= margin ? topAbove : Math.min(window.innerHeight - pRect.height - margin, rect.bottom + 6);
+          picker.style.left = `${Math.round(left)}px`;
+          picker.style.top = `${Math.round(top)}px`;
         }
 
         let longPressTimer = null;
@@ -1393,10 +1408,13 @@
           });
         }
 
-        // Cerrar pickers de reacción al tocar fuera
+        // Cerrar pickers de reacción al tocar fuera o hacer scroll
         document.addEventListener('click', () => {
           chat.querySelectorAll('.msg-react-picker.open').forEach(p => p.classList.remove('open'));
         });
+        chat.addEventListener('scroll', () => {
+          chat.querySelectorAll('.msg-react-picker.open').forEach(p => p.classList.remove('open'));
+        }, { passive: true });
       })();
 
 

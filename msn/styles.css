@@ -1386,8 +1386,8 @@
     }
     .msg-react-picker {
       display: none;
-      position: absolute;
-      bottom: calc(100% + 5px);
+      position: fixed;
+      top: 0;
       left: 0;
       align-items: center;
       gap: 4px;
@@ -1396,12 +1396,8 @@
       border-radius: 999px;
       padding: 4px 8px;
       box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-      z-index: 40;
+      z-index: 99990;
       white-space: nowrap;
-    }
-    .message-container.pinchi .msg-react-picker {
-      left: auto;
-      right: 0;
     }
     .msg-react-picker.open {
       display: inline-flex;
