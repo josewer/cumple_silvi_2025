@@ -86,166 +86,16 @@
         });
       }
     }
-    let banner = document.getElementById('liveStatusBanner');
-    if (!banner) {
-      banner = document.createElement('div');
-      banner.id = 'liveStatusBanner';
-      banner.style.cssText = `
-        padding: 8px 12px;
-        font-size: 12px;
-        font-weight: bold;
-        text-align: center;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        z-index: 9999;
-        transition: background 0.3s;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
-      `;
-      // Selector corregido: soporta #chatWindow y .window
-      const chatWindow = document.getElementById('chatWindow') || document.querySelector('.window') || document.body;
-      if (chatWindow) {
-        chatWindow.insertBefore(banner, chatWindow.firstChild);
-      }
+    const statusBadge = document.querySelector('.mobile-contact-name .status-badge');
+    if (statusBadge) {
+      statusBadge.textContent = isConnected ? 'En línea' : 'No está en línea';
+      statusBadge.classList.toggle('online', !!isConnected);
+      statusBadge.classList.toggle('offline', !isConnected);
     }
 
-    if (isChimpiMode) {
-      // --- VISTA DE CHIMPI ---
-      if (isConnected) {
-        banner.style.background = '#28a745';
-        banner.style.color = '#ffffff';
-        banner.innerHTML = `
-          <span>🟢 <b>EN VIVO CON PINCHI:</b> Eres Chimpi (🐷). El bot está silenciado.</span>
-          <div style="margin-left:auto;display:flex;align-items:center;">
-            <button id="toggleBotBtn" style="background:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:11px;font-weight:bold;cursor:pointer;color:#333;">
-              ${window._botSilenced ? '🤖 Bot: 🔇 Silenciado' : '🤖 Bot: 🔊 Activo'}
-            </button>
-          </div>
-        `;
-
-        const botBtn = document.getElementById('toggleBotBtn');
-        if (botBtn) {
-          botBtn.onclick = () => {
-            window._botSilenced = !window._botSilenced;
-            if (activeConn && activeConn.open) {
-              activeConn.send({ type: 'set_bot', silenced: window._botSilenced });
-            }
-            updateLiveUI('connected', true);
-          };
-        }
-      } else {
-        banner.style.background = '#ffc107';
-        banner.style.color = '#212529';
-        banner.innerHTML = `
-          <span>⏳ <b>MODO CHIMPI:</b> Conectando con Pinchi... <small style="opacity:0.6;font-size:9px;">(v44)</small></span>
-          <button id="reconnectChimpiBtn" style="background:#212529;color:#fff;border:none;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;margin-left:6px;">
-            🔄 Forzar Reconexión
-          </button>
-        `;
-        const reconBtn = document.getElementById('reconnectChimpiBtn');
-        if (reconBtn) {
-          reconBtn.onclick = () => {
-            initP2P();
-          };
-        }
-      }
-    } else {
-      // --- VISTA DE PINCHI ---
-      banner.style.display = 'flex';
-      if (isConnected) {
-        banner.style.background = '#e7f5ff';
-        banner.style.color = '#0078d7';
-        banner.style.borderBottom = '1.5px solid #70a1ff';
-        banner.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:2px 0;">
-            <span>✨ <b>¡Chimpi está en directo contigo! 🐷💖</b> <small style="opacity:0.6;font-size:9px;">(v44)</small></span>
-          </div>
-        `;
-
-        const mobileStatus = document.querySelector('.mobile-contact-status');
-        if (mobileStatus) {
-          mobileStatus.innerHTML = `🟢 <b>En directo contigo ahora mismo</b>`;
-        }
-      } else if (status === 'waiting') {
-        banner.style.background = '#f0fbf0';
-        banner.style.color = '#2e7d32';
-        banner.style.borderBottom = '1px solid #c8e6c9';
-        banner.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 4px;font-size:11px;">
-            <span>🟢 <b>Red P2P lista:</b> Esperando a Chimpi (🐷) <small style="opacity:0.6;font-size:9px;">(v44)</small></span>
-            <button id="reconPinchiBtn" style="background:#fff;border:1px solid #a5d6a7;border-radius:3px;padding:2px 8px;font-size:10px;cursor:pointer;color:#2e7d32;">🔄 Refrescar</button>
-          </div>
-        `;
-        const rBtn = document.getElementById('reconPinchiBtn');
-        if (rBtn) rBtn.onclick = () => initP2P();
-        const mobileStatus = document.querySelector('.mobile-contact-status');
-        if (mobileStatus) {
-          mobileStatus.innerHTML = `🎵 Escuchando: Avril Lavigne - Complicated`;
-        }
-      } else if (status === 'error') {
-        banner.style.background = '#fff3cd';
-        banner.style.color = '#856404';
-        banner.style.borderBottom = '1px solid #ffeeba';
-
-        let errorTitle = 'Reconectando señal P2P...';
-        let errorHint = lastPinchiError || 'esperando respuesta del servidor';
-        if (lastPinchiError.includes('unavailable-id')) {
-          errorTitle = '⚠️ ID en uso: ¿otra pestaña o app abierta?';
-          errorHint = 'ID de Pinchi ocupada. Cierra otras pestañas/apps de Pinchi.';
-        } else if (lastPinchiError.includes('network')) {
-          errorTitle = '⚠️ Sin conexión con servidor PeerJS';
-          errorHint = 'Fallo de red o WebSocket no disponible.';
-        } else if (lastPinchiError.includes('socket-closed') || lastPinchiError.includes('disconnected')) {
-          errorTitle = '⚠️ Señal P2P desconectada';
-          errorHint = 'El socket con el servidor se cerró.';
-        } else if (lastPinchiError.includes('server-error')) {
-          errorTitle = '⚠️ Error en servidor PeerJS';
-          errorHint = 'El servidor de señalización no responde.';
-        }
-
-        banner.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 4px;font-size:11px;flex-wrap:wrap;gap:4px;">
-            <div style="text-align:left;line-height:1.2;">
-              <span><b>${errorTitle}</b> <small style="opacity:0.6;font-size:9px;">(v44)</small></span>
-              <div style="font-size:10px;opacity:0.85;color:#664d03;">${errorHint}</div>
-            </div>
-            <div style="display:flex;gap:4px;align-items:center;">
-              <button id="infoPinchiBtn" style="background:#fff;border:1px solid #ffeeba;border-radius:3px;padding:2px 6px;font-size:10px;cursor:pointer;color:#856404;">ℹ️ Info</button>
-              <button id="reconPinchiBtn" style="background:#856404;color:#fff;border:none;border-radius:3px;padding:2px 8px;font-size:10px;cursor:pointer;font-weight:bold;">🔄 Forzar</button>
-            </div>
-          </div>
-        `;
-        const infoBtn = document.getElementById('infoPinchiBtn');
-        if (infoBtn) {
-          infoBtn.onclick = () => {
-            alert(`[DIAGNÓSTICO P2P v44]\nEstado: ${status}\nÚltimo error: ${lastPinchiError || 'Ninguno registrado'}\n\nHistorial reciente:\n${p2pLogs.slice(-6).join('\n') || 'Sin eventos'}`);
-          };
-        }
-        const rBtn = document.getElementById('reconPinchiBtn');
-        if (rBtn) {
-          rBtn.onclick = () => {
-            recordP2PLog('Forzando reinicio manual de Pinchi...');
-            clearTimeout(pinchiRetryTimeout);
-            safeDestroyPeer(peer);
-            peer = null;
-            setTimeout(() => setupPinchiMode(), 300);
-          };
-        }
-      } else {
-        banner.style.background = '#fff8e1';
-        banner.style.color = '#b78103';
-        banner.style.borderBottom = '1px solid #ffe082';
-        banner.innerHTML = `
-          <div style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:2px 4px;font-size:11px;">
-            <span>🟡 <b>Iniciando red P2P...</b> <small style="opacity:0.6;font-size:9px;">(v44)</small></span>
-            <button id="reconPinchiBtn" style="background:#fff;border:1px solid #ffe082;border-radius:3px;padding:2px 8px;font-size:10px;cursor:pointer;color:#b78103;">🔄</button>
-          </div>
-        `;
-        const rBtn = document.getElementById('reconPinchiBtn');
-        if (rBtn) rBtn.onclick = () => initP2P();
-      }
+    const oldBanner = document.getElementById('liveStatusBanner');
+    if (oldBanner && oldBanner.parentNode) {
+      oldBanner.parentNode.removeChild(oldBanner);
     }
   }
 
@@ -662,7 +512,9 @@
 
     const mobileName = document.querySelector('.mobile-contact-name');
     if (mobileName) {
-      mobileName.innerHTML = `Pinchi 🐧 <span class="status-badge">(En línea)</span>`;
+      mobileName.innerHTML = lastWasConnected
+        ? `Pinchi 🐧 <span class="status-badge online">En línea</span>`
+        : `Pinchi 🐧 <span class="status-badge offline">No está en línea</span>`;
     }
     const mobileStatus = document.querySelector('.mobile-contact-status');
     if (mobileStatus) {
