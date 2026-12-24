@@ -369,7 +369,50 @@
         });
       }
 
-      function applyMessageReaction(msgId, emoji, active, by, isRemote) {
+      const CHAT_HISTORY_KEY = window.location.search.includes('rol=chimpi')
+        ? 'msn_chat_history_chimpi'
+        : 'msn_chat_history_pinchi';
+      const MAX_CHAT_HISTORY = 40;
+      try { localStorage.removeItem('msn_chat_history'); } catch (e) {}
+
+      function loadChatHistory() {
+        try {
+          const raw = localStorage.getItem(CHAT_HISTORY_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+
+      function saveChatHistory(list) {
+        try {
+          localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(list.slice(-MAX_CHAT_HISTORY)));
+        } catch (e) {}
+      }
+
+      function appendChatHistoryItem(item) {
+        if (!item || !item.msgId) return;
+        const list = loadChatHistory();
+        if (list.some(it => it && it.msgId === item.msgId)) return;
+        list.push(item);
+        saveChatHistory(list);
+      }
+
+      function syncChatHistoryReactions(msgId) {
+        const emojiMap = messageReactionsMap.get(msgId);
+        const list = loadChatHistory();
+        const idx = list.findIndex(it => it && it.msgId === msgId);
+        if (idx === -1) return;
+        const serialized = {};
+        if (emojiMap) {
+          emojiMap.forEach((actors, em) => {
+            if (actors && actors.size > 0) serialized[em] = Array.from(actors);
+          });
+        }
+        list[idx].reactions = serialized;
+        saveChatHistory(list);
+      }
+
+      function applyMessageReaction(msgId, emoji, active, by, isRemote, skipHistorySync) {
         if (!msgId || !emoji) return;
         const actor = by || getLocalActorKey();
         let emojiMap = messageReactionsMap.get(msgId);
@@ -392,6 +435,7 @@
           actors.delete(actor);
         }
         renderMessageReactions(msgId);
+        if (!skipHistorySync) syncChatHistoryReactions(msgId);
 
         if (!isRemote && typeof window.sendLiveReaction === 'function') {
           window.sendLiveReaction(msgId, emoji, !!active, actor);
@@ -399,16 +443,30 @@
       }
       window.applyMessageReaction = applyMessageReaction;
 
-      function addMessage(text, sender, link, img, action, isRemote, msgId) {
+      function addMessage(text, sender, link, img, action, isRemote, msgId, customTime, isHistoryRestore) {
         if (sender === 'chimpy') {
           hideTyping();
         }
 
         const finalMsgId = msgId || ('m_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
+        if (chat.querySelector(`.message-container[data-msg-id="${finalMsgId}"]`)) {
+          return;
+        }
+        const msgTimeStr = customTime || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
         // Si es un mensaje local y hay conexión en directo P2P activa, retransmitir
-        if (!isRemote && typeof window.broadcastLiveMessage === 'function') {
+        if (!isRemote && !isHistoryRestore && typeof window.broadcastLiveMessage === 'function') {
           window.broadcastLiveMessage(text, sender, finalMsgId);
+        }
+
+        if (!isHistoryRestore && !link && !img && !action && typeof text === 'string' && text.trim()) {
+          appendChatHistoryItem({
+            msgId: finalMsgId,
+            text: text,
+            sender: sender,
+            time: msgTimeStr,
+            reactions: {}
+          });
         }
 
         const container = document.createElement('div');
@@ -495,9 +553,16 @@
           msg.textContent = parseEmoticons(text);
         }
 
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'msg-time';
+        timeSpan.textContent = msgTimeStr;
+        msg.appendChild(timeSpan);
+
         if (sender === 'chimpy') {
-          soundNotification.currentTime = 0;
-          soundNotification.play().catch(e => console.log(e));
+          if (!isHistoryRestore) {
+            soundNotification.currentTime = 0;
+            soundNotification.play().catch(e => console.log(e));
+          }
           msg.style.fontFamily = 'Comic Sans MS';
           msg.style.fontStyle = 'italic';
           msg.style.fontWeight = 'bold';
@@ -560,8 +625,10 @@
         }
 
         let longPressTimer = null;
+        let longPressTriggered = false;
         let pressStartX = 0;
         let pressStartY = 0;
+        let lastTapAt = 0;
         const cancelLongPress = () => {
           if (longPressTimer) {
             clearTimeout(longPressTimer);
@@ -569,13 +636,22 @@
           }
         };
 
+        function toggleHeartReaction() {
+          const me = getLocalActorKey();
+          const emojiMap = messageReactionsMap.get(finalMsgId);
+          const already = !!(emojiMap && emojiMap.get('❤️') && emojiMap.get('❤️').has(me));
+          applyMessageReaction(finalMsgId, '❤️', !already, me, false);
+        }
+
         msg.addEventListener('pointerdown', (ev) => {
           if (ev.button && ev.button !== 0) return;
+          longPressTriggered = false;
           pressStartX = ev.clientX;
           pressStartY = ev.clientY;
           cancelLongPress();
           longPressTimer = setTimeout(() => {
             longPressTimer = null;
+            longPressTriggered = true;
             openReactionPicker();
           }, 420);
         });
@@ -585,8 +661,24 @@
             cancelLongPress();
           }
         });
-        msg.addEventListener('pointerup', cancelLongPress);
+        msg.addEventListener('pointerup', (ev) => {
+          const wasWaiting = !!longPressTimer;
+          cancelLongPress();
+          if (ev.pointerType === 'touch' && wasWaiting && !longPressTriggered && Math.abs(ev.clientX - pressStartX) <= 10 && Math.abs(ev.clientY - pressStartY) <= 10) {
+            const nowTap = Date.now();
+            if (nowTap - lastTapAt < 300) {
+              lastTapAt = 0;
+              toggleHeartReaction();
+            } else {
+              lastTapAt = nowTap;
+            }
+          }
+        });
         msg.addEventListener('pointercancel', cancelLongPress);
+        msg.addEventListener('dblclick', (ev) => {
+          ev.stopPropagation();
+          toggleHeartReaction();
+        });
         msg.addEventListener('contextmenu', (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -1384,10 +1476,12 @@
         window.getMySubnick = getMySubnick;
 
         window.applyRemoteSubnick = function (subnick) {
+          const clean = typeof subnick === 'string' ? subnick.trim() : '';
+          if (!clean) return;
           const el = document.querySelector('.mobile-contact-status');
-          if (el && typeof subnick === 'string' && subnick.trim()) {
-            el.textContent = subnick.trim();
-          }
+          if (el) el.textContent = clean;
+          const toastSub = document.querySelector('#msnPresenceToast.show .msn-presence-sub');
+          if (toastSub) toastSub.textContent = clean;
         };
 
         const editBtn = document.getElementById('subnickEditBtn');
@@ -1441,6 +1535,41 @@
           });
         }
 
+        const clearHistoryBtn = document.getElementById('clearChatHistoryBtn');
+        if (clearHistoryBtn) {
+          clearHistoryBtn.addEventListener('click', () => {
+            try { localStorage.removeItem(CHAT_HISTORY_KEY); } catch (e) {}
+            messageReactionsMap.clear();
+            chat.querySelectorAll('.message-container').forEach(el => el.remove());
+            lastSender = null;
+            const dropdown = document.querySelector('.dropdown');
+            if (dropdown) dropdown.classList.remove('open');
+          });
+        }
+
+        // Restaurar últimos mensajes guardados al cargar
+        (function restoreChatHistory() {
+          const history = loadChatHistory();
+          if (!history.length) return;
+          const seenIds = new Set();
+          history.forEach(item => {
+            if (!item || !item.text) return;
+            if (item.msgId) {
+              if (seenIds.has(item.msgId)) return;
+              seenIds.add(item.msgId);
+            }
+            addMessage(item.text, item.sender || 'pinchi', null, null, null, true, item.msgId, item.time || '', true);
+            if (item.reactions && typeof item.reactions === 'object') {
+              Object.entries(item.reactions).forEach(([em, actors]) => {
+                if (Array.isArray(actors)) {
+                  actors.forEach(actor => applyMessageReaction(item.msgId, em, true, actor, true, true));
+                }
+              });
+            }
+          });
+          if (numResponses < 2) numResponses = 2;
+        })();
+
         // Cerrar pickers de reacción al tocar fuera o hacer scroll
         document.addEventListener('click', () => {
           chat.querySelectorAll('.msg-react-picker.open').forEach(p => p.classList.remove('open'));
@@ -1480,8 +1609,8 @@
               <div class="msn-presence-avatar" style="background-image:url('${avatar}');"></div>
               <div class="msn-presence-text">
                 <strong>${name}</strong>
-                <span>${isOnline ? 'ha iniciado sesión' : 'se ha desconectado'}</span>
                 ${isOnline && subnick ? `<div class="msn-presence-sub">${subnick}</div>` : ''}
+                <span>${isOnline ? 'Ha iniciado sesión' : 'Se ha desconectado'}</span>
               </div>
             </div>
           `;
