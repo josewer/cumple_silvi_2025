@@ -420,7 +420,7 @@ var MSN_GAMES_CATALOG = [
   {
     id: 'tetris',
     title: 'Tetris MSN',
-    desc: 'Bloques clásicos 10×20 y duelo 1v1 con líneas basura 🧱',
+    desc: 'Bloques clásicos 10×20 y duelo 1v1 con regalitos 🧱',
     icon: '🧱',
     fn: 'openTetrisGame'
   },

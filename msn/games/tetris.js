@@ -1316,7 +1316,7 @@
       const al = document.getElementById('ttGarbageAlert');
       if (!al) return;
       const parts = [];
-      if (pendingGarbage > 0) parts.push(`+${pendingGarbage} BASURA`);
+      if (pendingGarbage > 0) parts.push(`+${pendingGarbage} REGALITOS`);
       if (shieldActive) parts.push('ESCUDO ON');
       if (slowLeft > 0) parts.push(`LENTO ${Math.ceil(slowLeft)}s`);
       if (invertLeft > 0) parts.push(`INVERTIDO ${Math.ceil(invertLeft)}s`);
