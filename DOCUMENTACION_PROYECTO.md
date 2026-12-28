@@ -398,4 +398,12 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
     - **Ventanita clásica de conexión/desconexión MSN (`msn/index.html` + `msn/styles.css` + `msn/app.js` + `msn/live_chimpi.js` + `msn/sw.js`):**
       - Aviso emergente en la esquina inferior derecha (`#msnPresenceToast`, `window.showMsnPresenceToast`) con marco MSN, avatar del contacto, nick → estado/subnick → `"Ha iniciado sesión"` (con `./resources/msn-is-online.mp3`) o `"Se ha desconectado"` (con tono descendente suave vía Web Audio API) al abrirse o cerrarse la conexión P2P.
     - **Indicador de estado P2P integrado en cabecera (`msn/index.html` + `msn/styles.css` + `msn/live_chimpi.js`):**
-      - Eliminada la barra superior `#liveStatusBanner` (`v44`). El estado P2P se muestra directamente en `.status-badge` junto al nombre del contacto: **`(En línea)`** en verde (`#16a34a`, negrita) al conectar y **`(No está en línea)`** en rojo (`#dc2626`, negrita) cuando está desconectado, sin sobrescribir `.mobile-contact-status`.
+      - Eliminada la barra superior `#liveStatusBanner` (`v44`). El estado P2P se muestra directamente en `.status-badge` junto al nombre del contacto: **`● En línea`** (pastilla verde suave) al conectar y **`● No está en línea`** (pastilla roja suave) cuando está desconectado, sin sobrescribir `.mobile-contact-status`.
+
+24. **Nuevo Minijuego: Tetris MSN (`msn/games/tetris.js`):**
+    - **Motor clásico 10×20 (`openTetrisGame(forceSolo)`):**
+      - Generador *7-bag*, rotación con *wall-kicks* básicos, pieza fantasma, **Siguiente** (`Next`), **Reserva** (`Hold`, tecla `C`/`Shift` o botón táctil), nivel progresivo, récord personal en `localStorage` (`msn_tetris_best`) y efectos retro con Web Audio API.
+      - Controles estilo consola para móvil (izquierda `◀`/`▼`/`▶`, derecha `↻`/`⏬` y cajita `📦 Reserva` tocable), gestos directos sobre el tablero (tap = rotar, deslizar = mover/bajar, flick rápido abajo = caída instantánea) y teclado en PC (`←`/`→`/`↑`/`↓`/`Espacio`/`C`).
+    - **Duelo Online 1v1 P2P:**
+      - Mini-radar en tiempo real del tablero rival (`#ttOppCanvas`), envío de líneas basura al rival (`tetris_garbage`) al limpiar 2, 3 o 4 líneas (o combos), sincronización de estado (`tetris_state`), fin de duelo (`tetris_finish`) y revancha (`tetris_rematch`).
+      - Registrado como `'tetris'` en `MSN_GAMES_CATALOG`, `HUB_GAME_CATEGORIES` (`'arcade'`) y `liveGameIds` (`msn/minigames.js`), enrutado en `msn/live_chimpi.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.

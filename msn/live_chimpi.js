@@ -713,6 +713,26 @@
             window._handleRemoteGuitarHeroFinish(data);
           }
           break;
+        case 'tetris_state':
+          if (typeof window._handleRemoteTetrisState === 'function') {
+            window._handleRemoteTetrisState(data);
+          }
+          break;
+        case 'tetris_garbage':
+          if (typeof window._handleRemoteTetrisGarbage === 'function') {
+            window._handleRemoteTetrisGarbage(data);
+          }
+          break;
+        case 'tetris_finish':
+          if (typeof window._handleRemoteTetrisFinish === 'function') {
+            window._handleRemoteTetrisFinish(data);
+          }
+          break;
+        case 'tetris_rematch':
+          if (typeof window._handleRemoteTetrisRematch === 'function') {
+            window._handleRemoteTetrisRematch(data);
+          }
+          break;
 
         // --- EXPANSIONES MULTIJUGADOR MSN ---
         case 'C4_DROP':
@@ -818,6 +838,7 @@
           else if (data.game === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
           else if (data.game === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
           else if (data.game === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
+          else if (data.game === 'tetris' && typeof openTetrisGame === 'function') openTetrisGame();
           else if (data.game === 'worms' && typeof openWormsGame === 'function') openWormsGame();
           else if (data.game === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.raceConfig || null, !!data.raceConfig);
           else if (typeof openGamesHub === 'function') openGamesHub();

@@ -416,6 +416,13 @@ var MSN_GAMES_CATALOG = [
     desc: 'Toca canciones al ritmo real (3 o 4 carriles) 🎸',
     icon: '🎸',
     fn: 'openGuitarHeroGame'
+  },
+  {
+    id: 'tetris',
+    title: 'Tetris MSN',
+    desc: 'Bloques clásicos 10×20 y duelo 1v1 con líneas basura 🧱',
+    icon: '🧱',
+    fn: 'openTetrisGame'
   }
 ];
 
@@ -455,6 +462,7 @@ var HUB_GAME_CATEGORIES = {
   minesflags: 'board',
   minesrace: 'board',
   guitarhero: 'arcade',
+  tetris: 'arcade',
   scratch: 'special',
   wheel: 'special',
   quiz: 'special',
@@ -533,7 +541,7 @@ function openGamesHub() {
 
   if (title) title.textContent = '🎮 MSN Games - Salón de Juegos Retro';
 
-  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace', 'guitarhero'];
+  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace', 'guitarhero', 'tetris'];
   var visibleCatalog = MSN_GAMES_CATALOG.filter(function(g) { return !g.hidden; });
   var unlocked3D = isPartyDevUnlocked();
 
