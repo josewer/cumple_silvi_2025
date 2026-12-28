@@ -294,15 +294,23 @@
       }
       .tt-dpad {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 6px;
-        flex: 1.35;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        flex: 1.5;
+      }
+      .tt-dpad-down {
+        grid-column: span 2;
+        min-height: 48px !important;
+        padding: 10px 6px !important;
       }
       .tt-actions-pad {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
+        display: flex;
         flex: 1;
+      }
+      .tt-actions-pad .tt-btn {
+        width: 100%;
+        height: 100%;
+        font-size: 28px;
       }
       .tt-btn {
         background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
@@ -1277,12 +1285,11 @@
           <div class="tt-controls">
             <div class="tt-dpad">
               <button type="button" id="ttBtnLeft" class="tt-btn">◀</button>
-              <button type="button" id="ttBtnDown" class="tt-btn">▼</button>
               <button type="button" id="ttBtnRight" class="tt-btn">▶</button>
+              <button type="button" id="ttBtnDown" class="tt-btn tt-dpad-down">▼</button>
             </div>
             <div class="tt-actions-pad">
               <button type="button" id="ttBtnRotate" class="tt-btn primary">↻</button>
-              <button type="button" id="ttBtnDrop" class="tt-btn drop">⏬</button>
             </div>
           </div>
         </div>
