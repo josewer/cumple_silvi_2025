@@ -423,6 +423,13 @@ var MSN_GAMES_CATALOG = [
     desc: 'Bloques clásicos 10×20 y duelo 1v1 con líneas basura 🧱',
     icon: '🧱',
     fn: 'openTetrisGame'
+  },
+  {
+    id: 'stacktower',
+    title: 'Stack Tower MSN',
+    desc: 'Apila bloques al milímetro en solitario o duelo 1v1 🏗️',
+    icon: '🏗️',
+    fn: 'openStackTowerGame'
   }
 ];
 
@@ -463,6 +470,7 @@ var HUB_GAME_CATEGORIES = {
   minesrace: 'board',
   guitarhero: 'arcade',
   tetris: 'arcade',
+  stacktower: 'arcade',
   scratch: 'special',
   wheel: 'special',
   quiz: 'special',
@@ -541,7 +549,7 @@ function openGamesHub() {
 
   if (title) title.textContent = '🎮 MSN Games - Salón de Juegos Retro';
 
-  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace', 'guitarhero', 'tetris'];
+  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace', 'guitarhero', 'tetris', 'stacktower'];
   var visibleCatalog = MSN_GAMES_CATALOG.filter(function(g) { return !g.hidden; });
   var unlocked3D = isPartyDevUnlocked();
 

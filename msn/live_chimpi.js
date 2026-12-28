@@ -733,6 +733,26 @@
             window._handleRemoteTetrisRematch(data);
           }
           break;
+        case 'tetris_attack':
+          if (typeof window._handleRemoteTetrisAttack === 'function') {
+            window._handleRemoteTetrisAttack(data);
+          }
+          break;
+        case 'stack_state':
+          if (typeof window._handleRemoteStackState === 'function') {
+            window._handleRemoteStackState(data);
+          }
+          break;
+        case 'stack_finish':
+          if (typeof window._handleRemoteStackFinish === 'function') {
+            window._handleRemoteStackFinish(data);
+          }
+          break;
+        case 'stack_rematch':
+          if (typeof window._handleRemoteStackRematch === 'function') {
+            window._handleRemoteStackRematch(data);
+          }
+          break;
 
         // --- EXPANSIONES MULTIJUGADOR MSN ---
         case 'C4_DROP':
@@ -839,6 +859,7 @@
           else if (data.game === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
           else if (data.game === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
           else if (data.game === 'tetris' && typeof openTetrisGame === 'function') openTetrisGame();
+          else if (data.game === 'stacktower' && typeof openStackTowerGame === 'function') openStackTowerGame();
           else if (data.game === 'worms' && typeof openWormsGame === 'function') openWormsGame();
           else if (data.game === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.raceConfig || null, !!data.raceConfig);
           else if (typeof openGamesHub === 'function') openGamesHub();
@@ -1032,6 +1053,8 @@
       else if (gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
       else if (gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
       else if (gameId === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
+      else if (gameId === 'tetris' && typeof openTetrisGame === 'function') openTetrisGame();
+      else if (gameId === 'stacktower' && typeof openStackTowerGame === 'function') openStackTowerGame();
       else if (gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame();
       return;
     }
@@ -1056,6 +1079,8 @@
       minesflags: { title: 'Buscaminas: Caza de Minas', icon: '💣' },
       minesrace: { title: 'Buscaminas Turbo 1v1', icon: '⚡' },
       guitarhero: { title: 'Guitar Hero MSN 1v1', icon: '🎸' },
+      tetris: { title: 'Tetris MSN 1v1', icon: '🧱' },
+      stacktower: { title: 'Stack Tower MSN 1v1', icon: '🏗️' },
       puzzle: { title: `Carrera de Puzzles ${chosenGridSize}×${chosenGridSize} (3 Rondas)`, icon: '🧩🏁' }
     };
     const g = gameMap[gameId] || { title: 'Juego MSN', icon: '🎮' };
@@ -1213,7 +1238,9 @@
         else if (gameId === 'sharedwheel' && typeof openSharedWheelGame === 'function') openSharedWheelGame();
         else if (gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
         else if (gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
-      else if (gameId === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
+        else if (gameId === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
+        else if (gameId === 'tetris' && typeof openTetrisGame === 'function') openTetrisGame();
+        else if (gameId === 'stacktower' && typeof openStackTowerGame === 'function') openStackTowerGame();
         else if (gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(window._incomingPuzzleConfig || (typeof generatePuzzleRaceConfig === 'function' ? generatePuzzleRaceConfig() : null), true);
       }, 400);
     }
@@ -1249,6 +1276,8 @@
         else if (data.gameId === 'minesflags' && typeof openMinesFlagsGame === 'function') openMinesFlagsGame();
         else if (data.gameId === 'minesrace' && typeof openMinesRaceGame === 'function') openMinesRaceGame();
         else if (data.gameId === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
+        else if (data.gameId === 'tetris' && typeof openTetrisGame === 'function') openTetrisGame();
+        else if (data.gameId === 'stacktower' && typeof openStackTowerGame === 'function') openStackTowerGame();
         else if (data.gameId === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.puzzleRaceConfig || window._lastPuzzleConfig, true);
       }, 400);
     } else {

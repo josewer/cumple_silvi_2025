@@ -66,6 +66,7 @@ const CORE_ASSETS = [
   './games/charts/the_killers.js',
   './games/guitarhero.js',
   './games/tetris.js',
+  './games/stacktower.js',
   // CDN externa para modo WebRTC
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // Recursos visuales, avatares e interfaz

@@ -402,8 +402,18 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
 
 24. **Nuevo Minijuego: Tetris MSN (`msn/games/tetris.js`):**
     - **Motor clásico 10×20 (`openTetrisGame(forceSolo)`):**
-      - Generador *7-bag*, rotación con *wall-kicks* básicos, pieza fantasma, **Siguiente** (`Next`), **Reserva** (`Hold`, tecla `C`/`Shift` o botón táctil), nivel progresivo, récord personal en `localStorage` (`msn_tetris_best`) y efectos retro con Web Audio API.
+      - Generador *7-bag*, rotación con *wall-kicks* básicos, pieza fantasma, **Siguiente** (`Next`), **Reserva** (`Hold`, tecla `C`/`Shift` o botón táctil), nivel progresivo, récord personal en `localStorage` (`msn_tetris_best`), música chiptune 8-bit (*Korobeiniki* con botón `🔊 Música` / `🔇 Silencio` en `msn_tetris_music`), efectos retro diferenciados vía Web Audio API y animaciones en Canvas 2D (flash horizontal, partículas de colores al limpiar filas, estela de caída rápida, micro-sacudida y textos flotantes sin emoticonos como `DOBLE!`, `TRIPLE!`, `TETRIS! x4`, `COMBO xN`, `NIVEL N!`).
       - Controles estilo consola para móvil (izquierda `◀`/`▼`/`▶`, derecha `↻`/`⏬` y cajita `📦 Reserva` tocable), gestos directos sobre el tablero (tap = rotar, deslizar = mover/bajar, flick rápido abajo = caída instantánea) y teclado en PC (`←`/`→`/`↑`/`↓`/`Espacio`/`C`).
-    - **Duelo Online 1v1 P2P:**
-      - Mini-radar en tiempo real del tablero rival (`#ttOppCanvas`), envío de líneas basura al rival (`tetris_garbage`) al limpiar 2, 3 o 4 líneas (o combos), sincronización de estado (`tetris_state`), fin de duelo (`tetris_finish`) y revancha (`tetris_rematch`).
+    - **Modo vs Bot IA y Duelo Online 1v1 P2P:**
+      - Al entrar sin conexión P2P, permite elegir entre **`👤 Solitario`** y **`🤖 vs Chimpi IA`** (o *Pinchi IA*): el bot juega en su propio tablero real `10×20` con heurística de líneas/altura/huecos, envía basura/ataques y recibe los tuyos.
+      - Mini-radar en tiempo real del tablero rival (`#ttOppCanvas`) con nivel (`Nv X`), envío de líneas basura al rival (`tetris_garbage`) al limpiar 2, 3 o 4 líneas (o combos), **objetos de Defensa al hacer Doble (2 líneas)** (`LIMPIAR 3`, `LENTO 6s`, `ESCUDO`) y **objetos de Ataque al hacer 3 o más líneas** (`BOMBA 3x3`, `INVERTIR`, `NIEBLA 8s`, `TURBO 6s` vía `tetris_attack`), sincronización de estado (`tetris_state`), fin de duelo (`tetris_finish`) y revancha (`tetris_rematch`).
+      - **10 escenarios progresivos + sistema de prestigio cada 10 niveles (`LEVEL_THEMES`):** Cambia el fondo, rejilla, borde y degradado de `.tt-wrap` del nivel 1 al 10; a partir del nivel 11 reinicia la paleta conservando mejoras acumulativas por vuelta (`★`, resplandor del tablero, estrellas ambientales ascendentes y aviso `VUELTA N!`).
       - Registrado como `'tetris'` en `MSN_GAMES_CATALOG`, `HUB_GAME_CATEGORIES` (`'arcade'`) y `liveGameIds` (`msn/minigames.js`), enrutado en `msn/live_chimpi.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.
+
+25. **Nuevo Minijuego: Stack Tower MSN (`msn/games/stacktower.js`):**
+    - **Arcade de precisión en Canvas 2D (`openStackTowerGame(forceSolo)`):**
+      - Bloques con relieve 3D y degradado dinámico según altura, cámara vertical suave, física de trozos cortados cayendo con rotación, sistema **`PERFECTO!`** (anillo de brillo, nota ascendente con Web Audio API y recuperación de anchura cada 3 perfectos seguidos) y récord personal en `localStorage` (`msn_stack_best`).
+      - Controles de un solo toque en el canvas (o `Espacio`/`Enter` en PC), botón `🔊 Sonido` / `🔇 Silencio` (`msn_stack_sound`), y botones `🔄 Reiniciar` y `🔙 Sala` en la barra superior.
+    - **Duelo Online 1v1 P2P:**
+      - Barra lateral en vivo con la altura del rival (`stack_state`), detección automática del ganador (`stack_finish` — victoria inmediata si el rival ya cayó y superas su altura) y revancha (`stack_rematch`).
+      - Registrado como `'stacktower'` en `MSN_GAMES_CATALOG`, `HUB_GAME_CATEGORIES` (`'arcade'`) y `liveGameIds` (`msn/minigames.js`), enrutado en los 5 puntos de invitación/apertura de `msn/live_chimpi.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.
