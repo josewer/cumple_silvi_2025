@@ -1672,3 +1672,18 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* Bloquear selección y menú nativo al mantener pulsado en todos los minijuegos */
+    #gameModal,
+    #gameModal * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    #gameModal input,
+    #gameModal textarea,
+    #gameModal [contenteditable="true"] {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }

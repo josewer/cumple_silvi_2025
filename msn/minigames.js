@@ -895,6 +895,22 @@ function initGamesHubOrchestrator() {
     obs.observe(window.gameModal, { attributes: true, attributeFilter: ['style'] });
     window.gameModal._xmasPauseObserver = obs;
   }
+
+  if (window.gameModal && !window.gameModal._noContextMenuBound) {
+    window.gameModal._noContextMenuBound = true;
+    window.gameModal.addEventListener('contextmenu', function(e) {
+      var tag = e.target && e.target.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && !(e.target && e.target.isContentEditable)) {
+        e.preventDefault();
+      }
+    });
+    window.gameModal.addEventListener('touchstart', function(e) {
+      var t = e.target;
+      if (t && t.closest && (t.closest('.tt-btn') || t.closest('.gh-pad-btn') || t.tagName === 'CANVAS')) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  }
 }
 
 // Cerrar con Escape

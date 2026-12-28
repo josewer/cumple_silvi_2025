@@ -325,6 +325,7 @@
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
       }
       .tt-top-mini-btn {
         background: rgba(15, 23, 42, 0.85);
@@ -672,7 +673,7 @@
     }
 
     const DEF_LABELS = { clear3: 'LIMPIAR 3', slow: 'LENTO 6s', shield: 'ESCUDO' };
-    const ATK_LABELS = { bomb: 'BOMBA 3x3', invert: 'INVERTIR', fog: 'NIEBLA 8s', turbo: 'TURBO 6s' };
+    const ATK_LABELS = { bomb: 'BOMBA 3x3', invert: 'INVERTIR', fog: 'NIEBLA 5s', turbo: 'TURBO 6s' };
 
     function pushFloating(text, y, color, size, life) {
       floatingTexts.push({ text, y, color, size: size || 16, life: life || 0.9, maxLife: life || 0.9 });
@@ -1783,7 +1784,7 @@
         pushFloating('INVERTIDO!', 170, '#ef4444', 18, 0.95);
         playSeq([[440, 0.08], [311.13, 0.14]], 'sawtooth', 0.08);
       } else if (k === 'fog') {
-        fogLeft = 8.0;
+        fogLeft = 5.0;
         pushFloating('NIEBLA!', 170, '#cbd5e1', 18, 0.95);
         playSeq([[261.63, 0.1], [196, 0.18]], 'triangle', 0.08);
       } else if (k === 'turbo') {
@@ -1839,6 +1840,7 @@
       const stopRep = () => {
         if (timer) { clearInterval(timer); timer = null; }
       };
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         fn();
@@ -1855,12 +1857,43 @@
 
     bindHoldButton('ttBtnLeft', () => movePiece(-1, 0), 115);
     bindHoldButton('ttBtnRight', () => movePiece(1, 0), 115);
-    bindHoldButton('ttBtnDown', () => { if (movePiece(0, 1)) score += 1; syncStatsUI(); }, 70);
     bindHoldButton('ttBtnRotate', rotatePiece, 0);
-    bindHoldButton('ttBtnDrop', hardDrop, 0);
+
+    const downBtn = document.getElementById('ttBtnDown');
+    if (downBtn) {
+      let downTimer = null;
+      let lastDownTapAt = 0;
+      const stopDown = () => {
+        if (downTimer) { clearInterval(downTimer); downTimer = null; }
+      };
+      downBtn.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
+      downBtn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        const nowTap = Date.now();
+        if (nowTap - lastDownTapAt < 280) {
+          lastDownTapAt = 0;
+          stopDown();
+          hardDrop();
+          drawBoard();
+          return;
+        }
+        lastDownTapAt = nowTap;
+        if (movePiece(0, 1)) { score += 1; syncStatsUI(); }
+        drawBoard();
+        stopDown();
+        downTimer = setInterval(() => {
+          if (movePiece(0, 1)) { score += 1; syncStatsUI(); }
+          drawBoard();
+        }, 70);
+      });
+      downBtn.addEventListener('pointerup', stopDown);
+      downBtn.addEventListener('pointercancel', stopDown);
+      downBtn.addEventListener('pointerleave', stopDown);
+    }
 
     const holdBox = document.getElementById('ttHoldBox');
     if (holdBox) {
+      holdBox.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
       holdBox.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         holdPiece();
@@ -1895,6 +1928,7 @@
       let gStartTime = 0;
       let gMoved = false;
 
+      boardCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); }, { passive: false });
       boardCanvas.addEventListener('pointerdown', (e) => {
         if (stopped || gameOver || gPointerId !== null) return;
         e.preventDefault();
