@@ -187,24 +187,33 @@
       if (localStorage.getItem(SOUND_KEY) === '0') soundEnabled = false;
     } catch (e) {}
 
-    function playTone(freq, dur, type, vol) {
+    function playTone(freq, dur, type, vol, delaySec) {
       if (!soundEnabled) return;
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
         if (!audioCtx) audioCtx = new Ctx();
         if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        const t0 = audioCtx.currentTime + (delaySec || 0);
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type || 'triangle';
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (dur || 0.14));
+        osc.frequency.setValueAtTime(freq, t0);
+        gain.gain.setValueAtTime(vol || 0.14, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + (dur || 0.14));
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + (dur || 0.14));
+        osc.start(t0);
+        osc.stop(t0 + (dur || 0.14));
       } catch (e) {}
+    }
+
+    function playSeq(notes, type, vol) {
+      let off = 0;
+      notes.forEach(([f, d]) => {
+        if (f > 0) playTone(f, d, type, vol, off);
+        off += d * 0.72;
+      });
     }
 
     let rafId = null;
@@ -296,6 +305,9 @@
       if (!box) return;
       if (!isLive) {
         const isNewBest = saveBestScore(score);
+        if (isNewBest) {
+          playSeq([[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.28]], 'triangle', 0.16);
+        }
         box.innerHTML = `
           <div class="st-result-card">
             <div style="font-size:15px;font-weight:900;color:#fde047;margin-bottom:4px;">${isNewBest ? 'NUEVO RÉCORD' : 'FIN DE LA TORRE'}</div>
@@ -338,7 +350,7 @@
       if (gameOver) return;
       gameOver = true;
       localFinished = true;
-      playTone(196, 0.25, 'sawtooth', 0.08);
+      playSeq([[330, 0.11], [261.63, 0.12], [196, 0.28]], 'sawtooth', 0.11);
       if (isLive) {
         sendLive({ type: 'stack_finish', score: score });
       }
@@ -406,7 +418,12 @@
           maxLife: 0.85
         });
         const noteIdx = Math.min(SCALE_NOTES.length - 1, perfectCombo - 1);
-        playTone(SCALE_NOTES[noteIdx], 0.22, 'triangle', 0.11);
+        const baseFreq = SCALE_NOTES[noteIdx];
+        if (msgText === '+ANCHO!') {
+          playSeq([[baseFreq, 0.09], [baseFreq * 1.25, 0.09], [baseFreq * 1.5, 0.2]], 'triangle', 0.17);
+        } else {
+          playSeq([[baseFreq, 0.11], [baseFreq * 1.25, 0.18]], 'triangle', 0.16);
+        }
       } else {
         perfectCombo = 0;
         const overlap = top.w - absDiff;
@@ -435,7 +452,8 @@
           hue: active.hue
         });
         shakeAmt = Math.max(shakeAmt, 2.5);
-        playTone(220 + Math.min(200, score * 4), 0.08, 'sine', 0.07);
+        const baseCut = 210 + Math.min(220, score * 4);
+        playSeq([[baseCut, 0.06], [baseCut * 0.72, 0.08]], 'triangle', 0.14);
       }
 
       blocks.push({
@@ -460,7 +478,7 @@
           gameOver = true;
           localFinished = true;
           active = null;
-          playTone(783.99, 0.28, 'triangle', 0.11);
+          playSeq([[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.28]], 'triangle', 0.16);
           renderDuelResult();
           return;
         }
@@ -672,7 +690,7 @@
         gameOver = true;
         localFinished = true;
         active = null;
-        playTone(783.99, 0.28, 'triangle', 0.11);
+        playSeq([[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.28]], 'triangle', 0.16);
         renderDuelResult();
       } else {
         syncStats();
