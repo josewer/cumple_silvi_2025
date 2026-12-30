@@ -147,7 +147,8 @@
     );
   }
 
-  console.log('[MSN Live P2P] Servidores ICE configurados con STUN + Metered Europe TURN/TURNS (puertos 80 y 443 TLS).');
+  const hasTurnConfigured = !!(turnUsername && turnCredential);
+  console.log(`[MSN Live P2P] Servidores ICE configurados con STUN + Metered Europe. TURN activo: ${hasTurnConfigured ? 'SÍ' : 'NO'}`);
 
   const PEER_CONFIG = {
     debug: 1,
@@ -260,14 +261,18 @@
               console.log(`[WebRTC ICE Pinchi Cand]: tipo=${e.candidate.type} | proto=${e.candidate.protocol} | ip=${e.candidate.address || e.candidate.ip}`);
             }
           });
+          pc.addEventListener('icecandidateerror', (e) => {
+            console.warn(`[WebRTC ICE Pinchi Err]: code=${e.errorCode} url=${e.url} text=${e.errorText}`);
+          });
           pc.addEventListener('iceconnectionstatechange', () => {
             console.log(`[WebRTC ICE Pinchi]: ${pc.iceConnectionState}`);
             recordP2PLog(`Estado ICE Pinchi: ${pc.iceConnectionState}`);
           });
         }
       };
-      setTimeout(attachIceMonitor, 200);
-      setTimeout(attachIceMonitor, 1000);
+      attachIceMonitor();
+      setTimeout(attachIceMonitor, 50);
+      setTimeout(attachIceMonitor, 250);
 
       const markReady = () => {
         recordP2PLog('¡Canal P2P abierto con Chimpi!');
@@ -440,6 +445,9 @@
                 console.log(`[WebRTC ICE Chimpi Cand]: tipo=${e.candidate.type} | proto=${e.candidate.protocol} | ip=${e.candidate.address || e.candidate.ip}`);
               }
             });
+            pc.addEventListener('icecandidateerror', (e) => {
+              console.warn(`[WebRTC ICE Chimpi Err]: code=${e.errorCode} url=${e.url} text=${e.errorText}`);
+            });
             pc.addEventListener('iceconnectionstatechange', () => {
               console.log(`[WebRTC ICE Chimpi]: ${pc.iceConnectionState}`);
               if (pc.iceConnectionState === 'failed') {
@@ -452,8 +460,9 @@
             });
           }
         };
-        setTimeout(attachIceMonitor, 200);
-        setTimeout(attachIceMonitor, 1000);
+        attachIceMonitor();
+        setTimeout(attachIceMonitor, 50);
+        setTimeout(attachIceMonitor, 250);
 
         setupConnectionDataHandlers(conn);
 
