@@ -118,23 +118,36 @@
     { urls: 'stun:stun2.l.google.com:19302' },
     { urls: 'stun:stun3.l.google.com:19302' },
     { urls: 'stun:stun4.l.google.com:19302' },
-    { urls: 'stun:stun.cloudflare.com:3478' }
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.relay.metered.ca:80' }
   ];
 
   if (turnUsername && turnCredential) {
-    iceServersList.push({
-      urls: [
-        'turn:free.expressturn.com:3478',
-        'turn:free.expressturn.com:3478?transport=tcp',
-        'turn:free.expressturn.com:443',
-        'turn:free.expressturn.com:443?transport=tcp'
-      ],
-      username: turnUsername,
-      credential: turnCredential
-    });
+    iceServersList.push(
+      {
+        urls: 'turn:europe.relay.metered.ca:80',
+        username: turnUsername,
+        credential: turnCredential
+      },
+      {
+        urls: 'turn:europe.relay.metered.ca:80?transport=tcp',
+        username: turnUsername,
+        credential: turnCredential
+      },
+      {
+        urls: 'turn:europe.relay.metered.ca:443',
+        username: turnUsername,
+        credential: turnCredential
+      },
+      {
+        urls: 'turns:europe.relay.metered.ca:443?transport=tcp',
+        username: turnUsername,
+        credential: turnCredential
+      }
+    );
   }
 
-  console.log('[MSN Live P2P v44] Servidores ICE configurados con STUN + ExpressTURN (puertos 3478 y 443) y compatibilidad iOS Safari (json).');
+  console.log('[MSN Live P2P] Servidores ICE configurados con STUN + Metered Europe TURN/TURNS (puertos 80 y 443 TLS).');
 
   const PEER_CONFIG = {
     debug: 1,
