@@ -8,6 +8,7 @@
   const ROWS = 20;
   const BEST_KEY = 'msn_tetris_best';
   const MUSIC_KEY = 'msn_tetris_music';
+  const GHOST_KEY = 'msn_tetris_ghost';
 
   // Melodía chiptune estilo Tetris clásico ampliada (~3x duración: Partes A + B + C + A')
   const TETRIS_MELODY = [
@@ -472,6 +473,11 @@
     try {
       const savedMusic = localStorage.getItem(MUSIC_KEY);
       if (savedMusic === '0') musicEnabled = false;
+    } catch (e) {}
+    let ghostEnabled = true;
+    try {
+      const savedGhost = localStorage.getItem(GHOST_KEY);
+      if (savedGhost === '0') ghostEnabled = false;
     } catch (e) {}
     let musicTimer = null;
     let musicStep = 0;
@@ -1245,6 +1251,7 @@
             <span>${mySymbol} <b>${myName}</b>${isDuel ? ` vs ${rivalSymbol} <b>${rivalName}</b>` : ` · <span style="color:#94a3b8;font-size:11px;">Récord: <b id="ttBestVal" style="color:#fde047;">${best}</b></span>`}</span>
             <div style="display:flex;align-items:center;gap:5px;">
               <button type="button" id="ttMusicBtn" class="tt-top-mini-btn">${musicEnabled ? '🔊 Música' : '🔇 Silencio'}</button>
+              <button type="button" id="ttGhostBtn" class="tt-top-mini-btn" title="Mostrar u ocultar sombra de caída">${ghostEnabled ? 'Sombra' : 'Sombra OFF'}</button>
               <button type="button" id="ttRestartBtn" class="tt-top-mini-btn" title="Reiniciar partida">🔄 Reiniciar</button>
               <button type="button" id="ttHubBackBtn" class="tt-top-mini-btn" title="Volver a la Sala de Juegos">🔙 Sala</button>
               ${isLive ? `<span class="tt-live-pill">🟢 1v1</span>` : ''}
@@ -1448,12 +1455,14 @@
       }
 
       if (current && !gameOver) {
-        // Pieza fantasma
-        const gy = getGhostY();
-        for (let r = 0; r < current.matrix.length; r++) {
-          for (let c = 0; c < current.matrix[r].length; c++) {
-            if (current.matrix[r][c] && gy + r >= 0) {
-              drawBlock(ctx, (current.x + c) * cell, (gy + r) * cell, cell, current.key, 0.24);
+        // Pieza fantasma (sombra)
+        if (ghostEnabled) {
+          const gy = getGhostY();
+          for (let r = 0; r < current.matrix.length; r++) {
+            for (let c = 0; c < current.matrix[r].length; c++) {
+              if (current.matrix[r][c] && gy + r >= 0) {
+                drawBlock(ctx, (current.x + c) * cell, (gy + r) * cell, cell, current.key, 0.24);
+              }
             }
           }
         }
@@ -1649,7 +1658,7 @@
       const nextAlertSec = `${Math.ceil(slowLeft)}_${Math.ceil(invertLeft)}_${Math.ceil(fogLeft)}_${Math.ceil(turboLeft)}`;
       if (nextAlertSec !== prevAlertSec) updateGarbageAlert();
 
-      let dropInterval = Math.max(95, 780 - (level - 1) * 68);
+      let dropInterval = Math.max(95, Math.round(780 * Math.pow(0.89, level - 1)));
       if (slowLeft > 0) dropInterval *= 1.65;
       if (turboLeft > 0) dropInterval = Math.max(65, dropInterval * 0.45);
       dropAccum += dt;
@@ -1830,6 +1839,16 @@
         } else {
           stopMusic();
         }
+      });
+    }
+
+    const ghostBtn = document.getElementById('ttGhostBtn');
+    if (ghostBtn) {
+      ghostBtn.addEventListener('click', () => {
+        ghostEnabled = !ghostEnabled;
+        try { localStorage.setItem(GHOST_KEY, ghostEnabled ? '1' : '0'); } catch (e) {}
+        ghostBtn.textContent = ghostEnabled ? 'Sombra' : 'Sombra OFF';
+        drawBoard();
       });
     }
 
