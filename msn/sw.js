@@ -1,5 +1,5 @@
-// Service Worker v90 - Chimpi & Pinchi Party 3D Deluxe (Tetris, Stack Tower, Metered TURN/TURNS, Reacciones, Subnick)
-const CACHE_NAME = 'msn-pinchi-v90';
+// Service Worker v91 - Chimpi & Pinchi Party 3D Deluxe (Tetris, Stack Tower, Metered TURN/TURNS, Diagnóstico ICE)
+const CACHE_NAME = 'msn-pinchi-v91';
 
 const CORE_ASSETS = [
   './',
