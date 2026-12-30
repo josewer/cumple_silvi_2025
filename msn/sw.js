@@ -1,5 +1,5 @@
-// Service Worker v98 - Chimpi & Pinchi Party 3D Deluxe (Tetris, Stack Tower, Metered TURN/TURNS, Diagnóstico ICE)
-const CACHE_NAME = 'msn-pinchi-v98';
+// Service Worker v103 - Chimpi & Pinchi Party 3D Deluxe (Modo Torneo MSN, Air Hockey suave 60Hz, Stack Tower)
+const CACHE_NAME = 'msn-pinchi-v103';
 
 const CORE_ASSETS = [
   './',
@@ -67,6 +67,7 @@ const CORE_ASSETS = [
   './games/guitarhero.js',
   './games/tetris.js',
   './games/stacktower.js',
+  './games/tournament.js',
   // CDN externa para modo WebRTC
   'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
   // Recursos visuales, avatares e interfaz

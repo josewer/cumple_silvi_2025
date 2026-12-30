@@ -25,13 +25,18 @@ function syncChristmasFxForGames() {
 function closeGameModal(isRemoteClose) {
   // Asegurar que solo sea remoto si el argumento es estrictamente true booleano
   // (evita que eventos MouseEvent de onclick se confundan con remoto)
-  var isRemote = (isRemoteClose === true);
+  var isRemote = (isRemoteClose === true) || !!window._switchingTournamentView;
   var modal = window.gameModal || document.getElementById('gameModal');
-  if (modal) {
+  if (modal && !window._switchingTournamentView) {
     modal.style.display = 'none';
     var win = modal.querySelector('.game-window');
     if (win) win.style.maxWidth = '';
   }
+  var hudEl = document.getElementById('msnTournamentHud');
+  if (hudEl && hudEl.parentNode) hudEl.parentNode.removeChild(hudEl);
+  var barEl = document.getElementById('msnTournamentRoundBar');
+  if (barEl && barEl.parentNode) barEl.parentNode.removeChild(barEl);
+
   var content = window.gameContent || document.getElementById('gameContent');
   if (content) {
     content.style.padding = '';
@@ -40,10 +45,11 @@ function closeGameModal(isRemoteClose) {
     content.style.maxHeight = '';
   }
 
-  // Si se abandona una partida activa en vivo por parte del usuario local:
-  if (!isRemote && window._activeLiveGame) {
-    var abandonedGame = window._activeLiveGame;
+  // Si se abandona una partida o torneo activo por parte del usuario local:
+  if (!isRemote && (window._activeLiveGame || (typeof window.isTournamentActive === 'function' && window.isTournamentActive()))) {
+    var abandonedGame = window._activeLiveGame || 'Torneo MSN';
     window._activeLiveGame = null;
+    if (typeof window.clearTournamentState === 'function') window.clearTournamentState();
     if (typeof window.sendLiveGameAbandon === 'function') {
       window.sendLiveGameAbandon(abandonedGame);
     }
@@ -218,6 +224,13 @@ var MSN_GAMES_CATALOG = [
     icon: '🎲',
     fn: 'openParty3DLauncher',
     featured3D: true
+  },
+  {
+    id: 'tournament',
+    title: '🏆 Modo Torneo MSN',
+    desc: 'Al mejor de 3, 5 o 7 juegos online aleatorios 🐧 vs 🐷',
+    icon: '🏆',
+    fn: 'openTournamentGame'
   },
   {
     id: 'penguin',
@@ -476,7 +489,8 @@ var HUB_GAME_CATEGORIES = {
   quiz: 'special',
   whiteboard: 'special',
   synctest: 'special',
-  sharedwheel: 'special'
+  sharedwheel: 'special',
+  tournament: 'special'
 };
 
 function getHubFavorites() {
@@ -549,7 +563,7 @@ function openGamesHub() {
 
   if (title) title.textContent = '🎮 MSN Games - Salón de Juegos Retro';
 
-  var liveGameIds = ['party3d', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace', 'guitarhero', 'tetris', 'stacktower'];
+  var liveGameIds = ['party3d', 'tournament', 'tictactoe', 'memory', 'battleship', 'connect4', 'buzzduel', 'whiteboard', 'snowbattle', 'tugofwar', 'synctest', 'rebus', 'airhockey', 'sharedwheel', 'puzzle', 'minesflags', 'minesrace', 'guitarhero', 'tetris', 'stacktower'];
   var visibleCatalog = MSN_GAMES_CATALOG.filter(function(g) { return !g.hidden; });
   var unlocked3D = isPartyDevUnlocked();
 
@@ -580,7 +594,7 @@ function openGamesHub() {
     recordHubRecentGame(g.id);
 
     var conn = (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) ? window.liveChimpi.conn : (window._liveConnection && window._liveConnection.open ? window._liveConnection : null);
-    if (conn && liveGameIds.indexOf(g.id) !== -1) {
+    if (conn && liveGameIds.indexOf(g.id) !== -1 && g.id !== 'tournament') {
       showLiveGameChoice(g);
       return;
     }

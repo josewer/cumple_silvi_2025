@@ -324,8 +324,17 @@
         `;
       } else {
         let heading = 'EMPATE';
-        if (score > oppFinalScore) heading = `GANA ${myName.toUpperCase()} ${mySymbol}`;
-        else if (oppFinalScore > score) heading = `GANA ${oppName.toUpperCase()} ${oppSymbol}`;
+        let trWinner = 'draw';
+        if (score > oppFinalScore) {
+          heading = `GANA ${myName.toUpperCase()} ${mySymbol}`;
+          trWinner = isChimpi ? 'chimpi' : 'pinchi';
+        } else if (oppFinalScore > score) {
+          heading = `GANA ${oppName.toUpperCase()} ${oppSymbol}`;
+          trWinner = isChimpi ? 'pinchi' : 'chimpi';
+        }
+        if (typeof window.reportTournamentMatchResult === 'function') {
+          window.reportTournamentMatchResult(trWinner);
+        }
         box.innerHTML = `
           <div class="st-result-card">
             <div style="font-size:15px;font-weight:900;color:#fde047;margin-bottom:4px;">${heading}</div>
@@ -478,6 +487,7 @@
           gameOver = true;
           localFinished = true;
           active = null;
+          sendLive({ type: 'stack_finish', score: score });
           playSeq([[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.28]], 'triangle', 0.16);
           renderDuelResult();
           return;
@@ -690,6 +700,7 @@
         gameOver = true;
         localFinished = true;
         active = null;
+        sendLive({ type: 'stack_finish', score: score });
         playSeq([[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.28]], 'triangle', 0.16);
         renderDuelResult();
       } else {

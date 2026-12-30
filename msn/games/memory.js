@@ -337,6 +337,10 @@ function openMemoryGame(syncDeckIds, startingTurn, isRemoteLaunch) {
       }
       if (typeof lanzarConfetiVariasVeces === 'function') lanzarConfetiVariasVeces();
     }
+    if (typeof window.reportTournamentMatchResult === 'function') {
+      const trRes = pScore > cScore ? 'pinchi' : (cScore > pScore ? 'chimpi' : 'draw');
+      window.reportTournamentMatchResult(trRes);
+    }
   }
 
   // Renderizar las 12 cartas

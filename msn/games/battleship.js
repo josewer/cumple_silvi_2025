@@ -1464,6 +1464,9 @@
       } else {
         if (typeof playRetroTone === 'function') playRetroTone(180, 'sine', 0.35);
       }
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult(winnerSymbol === '🐧' ? 'pinchi' : 'chimpi');
+      }
     }
 
     // Escuchadores de eventos WebRTC entrantes para Battleship

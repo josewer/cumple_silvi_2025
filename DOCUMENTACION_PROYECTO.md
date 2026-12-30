@@ -433,3 +433,13 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
       - Workflow estructurado en dos jobs (`build` → `deploy` con `needs: build`) usando `actions/checkout@v4`, `actions/configure-pages@v5`, `actions/upload-pages-artifact@v4` y `actions/deploy-pages@v4`.
       - Sustituido `sed` por un script `node -e` (`replaceAll` + `JSON.stringify`) que inyecta `secrets.TURN_USERNAME` y `secrets.TURN_PASSWORD` de forma segura frente a caracteres especiales y falla si no se reemplazan los marcadores.
       - Actualizado `CACHE_NAME` en `msn/sw.js` a `'msn-pinchi-v92'`.
+
+27. **Nuevo Modo Torneo MSN Online 1v1 (`msn/games/tournament.js`):**
+    - **Torneo aleatorio sin repetición (3, 5 o 7 partidas):**
+      - El anfitrión elige jugar al mejor de **3** (primero a 2 victorias), **5** (primero a 3) o **7** partidas (primero a 4).
+      - Baraja rondas únicas entre los 13 juegos competitivos online (`tictactoe`, `connect4`, `buzzduel`, `tugofwar`, `airhockey`, `stacktower`, `memory`, `puzzle` 3×3, `minesrace`, `minesflags`, `tetris`, `battleship` y `guitarhero` automático a 45 s), pre-generando sus configuraciones compartidas (`deckItemIds`, `raceConfig`, `ghConfig`).
+    - **Sincronización P2P y Muerte Súbita (`msn/live_chimpi.js` + `msn/minigames.js`):**
+      - Invitación directa en el chat MSN (`tournament_invite` / `tournament_invite_response`) y cuadro compartido de marcador (`Pinchi 🐧 vs Chimpi 🐷`) con lanzamiento sincronizado ronda a ronda (`tournament_start_round`, `tournament_sync`, `tournament_show_bracket`, `tournament_abandon`).
+      - Barra superior del torneo durante cada juego (`#msnTournamentHud`) y pie automático al finalizar cada partida (`#msnTournamentRoundBar`) sin perder la pantalla final del minijuego.
+      - Empate al completar las rondas activa automáticamente una **Ronda Extra de Muerte Súbita**; al coronarse un campeón se muestra el podio final, confeti para el vencedor y anuncio automático en el chat MSN (`tournament_chat_announce`).
+    - Registrado como `'tournament'` en `MSN_GAMES_CATALOG`, `HUB_GAME_CATEGORIES` y `liveGameIds` (`msn/minigames.js`), cargado en `msn/index.html` y precacheado en `msn/sw.js` (`msn-pinchi-v99`).

@@ -177,6 +177,10 @@ function openTicTacToeGame() {
       if (turnElem) turnElem.innerHTML = '<b style="color:#0078d7;">¡Empate épico! 🤝</b>';
       if (commentElem) commentElem.textContent = 'Chimpi: ¡Un empate digno de MSN Messenger!';
     }
+    if (typeof window.reportTournamentMatchResult === 'function') {
+      const trRes = winner === '🐧' ? 'pinchi' : (winner === '🐷' ? 'chimpi' : 'draw');
+      window.reportTournamentMatchResult(trRes);
+    }
   }
 
   cells.forEach((cell, idx) => {

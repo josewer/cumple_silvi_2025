@@ -665,6 +665,33 @@
           handleIncomingGameAbandon(data);
           break;
 
+        case 'tournament_invite':
+          handleIncomingTournamentInvite(data);
+          break;
+        case 'tournament_invite_response':
+          handleIncomingTournamentInviteResponse(data);
+          break;
+        case 'tournament_start_round':
+          if (typeof window._handleRemoteTournamentStartRound === 'function') window._handleRemoteTournamentStartRound(data);
+          break;
+        case 'tournament_sync':
+          if (typeof window._handleRemoteTournamentSync === 'function') window._handleRemoteTournamentSync(data);
+          break;
+        case 'tournament_round_result':
+          if (typeof window._handleRemoteTournamentRoundResult === 'function') window._handleRemoteTournamentRoundResult(data);
+          break;
+        case 'tournament_show_bracket':
+          if (typeof window._handleRemoteTournamentShowBracket === 'function') window._handleRemoteTournamentShowBracket(data);
+          break;
+        case 'tournament_abandon':
+          if (typeof window._handleRemoteTournamentAbandon === 'function') window._handleRemoteTournamentAbandon(data);
+          break;
+        case 'tournament_chat_announce':
+          if (data && data.text && typeof addMessage === 'function') {
+            addMessage(data.text, 'aviso', null, null, null, true);
+          }
+          break;
+
         case 'bs_ready':
           if (typeof window._handleRemoteBattleshipReady === 'function') {
             window._handleRemoteBattleshipReady(data);
@@ -882,6 +909,7 @@
           else if (data.game === 'guitarhero' && typeof openGuitarHeroGame === 'function') openGuitarHeroGame();
           else if (data.game === 'tetris' && typeof openTetrisGame === 'function') openTetrisGame();
           else if (data.game === 'stacktower' && typeof openStackTowerGame === 'function') openStackTowerGame();
+          else if (data.game === 'tournament' && typeof openTournamentGame === 'function') openTournamentGame();
           else if (data.game === 'worms' && typeof openWormsGame === 'function') openWormsGame();
           else if (data.game === 'puzzle' && typeof openPuzzleGame === 'function') openPuzzleGame(data.raceConfig || null, !!data.raceConfig);
           else if (typeof openGamesHub === 'function') openGamesHub();
@@ -1349,6 +1377,9 @@
     if (typeof closeParty3DLauncher === 'function' && document.getElementById('party3dFullscreenOverlay')) {
       closeParty3DLauncher(true);
     }
+    if (typeof window.clearTournamentState === 'function') {
+      window.clearTournamentState();
+    }
     if (typeof closeGameModal === 'function') {
       closeGameModal(true); // Cerrar juego sin reenviar abandono
     }
@@ -1430,6 +1461,124 @@
       } catch (e) {}
     }
   };
+
+  window.sendLiveTournamentInvite = function (plan) {
+    if (!activeConn || !activeConn.open || !plan) return;
+    const inviteId = 'tinv_' + Date.now();
+    const myName = isChimpiMode ? 'Chimpi' : 'Pinchi';
+    const mySymbol = isChimpiMode ? '🐷' : '🐧';
+    const opponentName = isChimpiMode ? 'Pinchi' : 'Chimpi';
+    window._outgoingTournamentPlan = plan;
+
+    try {
+      activeConn.send({
+        type: 'tournament_invite',
+        inviteId: inviteId,
+        from: myName,
+        fromSymbol: mySymbol,
+        plan: plan
+      });
+    } catch (e) {}
+
+    const chat = document.getElementById('chat');
+    if (chat) {
+      const container = document.createElement('div');
+      container.className = 'message-container aviso';
+      container.innerHTML = `
+        <div class="message aviso" id="invite-box-${inviteId}" style="max-width:85%;font-size:12px;padding:4px 8px;">
+          🏆 Invitando a <b>${opponentName}</b> al <b>Torneo MSN (${plan.bestOf} partidas aleatorias)</b>... ⏳
+        </div>
+      `;
+      chat.appendChild(container);
+      chat.scrollTop = chat.scrollHeight;
+    }
+    if (typeof playRetroTone === 'function') playRetroTone(440, 'sine', 0.1);
+  };
+
+  function handleIncomingTournamentInvite(data) {
+    const chat = document.getElementById('chat');
+    if (!chat || !data || !data.plan) return;
+    window._incomingTournamentPlan = data.plan;
+
+    const sound = document.getElementById('soundNotification');
+    if (sound) {
+      sound.currentTime = 0;
+      sound.play().catch(() => {});
+    }
+    if (navigator.vibrate) try { navigator.vibrate([100, 60, 100]); } catch (e) {}
+
+    const container = document.createElement('div');
+    container.className = 'message-container aviso';
+    container.innerHTML = `
+      <div class="message msn-invite-bubble" id="incoming-invite-${data.inviteId}">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="font-size:12px;color:#004a9f;">
+            🏆 <b>${data.from}</b> te invita a un <b>Torneo MSN (Al mejor de ${data.plan.bestOf})</b>
+          </div>
+          <div style="display:flex;gap:6px;margin-left:auto;" id="invite-btns-${data.inviteId}">
+            <button type="button" class="msn-invite-btn accept" onclick="window.respondToTournamentInvite('${data.inviteId}', true)">
+              ✅ Aceptar
+            </button>
+            <button type="button" class="msn-invite-btn decline" onclick="window.respondToTournamentInvite('${data.inviteId}', false)">
+              ❌ Rechazar
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    chat.appendChild(container);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  window.respondToTournamentInvite = function (inviteId, accepted) {
+    const btnsElem = document.getElementById(`invite-btns-${inviteId}`);
+    const myName = isChimpiMode ? 'Chimpi' : 'Pinchi';
+
+    if (btnsElem) {
+      btnsElem.innerHTML = accepted
+        ? `<span style="color:#28a745;font-weight:bold;font-size:11px;">✅ ¡Aceptado! Abriendo Torneo... 🏆</span>`
+        : `<span style="color:#777;font-style:italic;font-size:11px;">❌ Rechazado</span>`;
+    }
+
+    if (activeConn && activeConn.open) {
+      try {
+        activeConn.send({
+          type: 'tournament_invite_response',
+          inviteId: inviteId,
+          accepted: accepted,
+          from: myName
+        });
+      } catch (e) {}
+    }
+
+    if (accepted && window._incomingTournamentPlan && typeof window.startTournamentFromInvite === 'function') {
+      if (typeof playRetroTone === 'function') playRetroTone(550, 'triangle', 0.15);
+      setTimeout(() => {
+        window.startTournamentFromInvite(window._incomingTournamentPlan, false);
+      }, 350);
+    }
+  };
+
+  function handleIncomingTournamentInviteResponse(data) {
+    const inviteBox = document.getElementById(`invite-box-${data.inviteId}`);
+    if (data.accepted) {
+      if (inviteBox) {
+        inviteBox.innerHTML = `<span style="color:#28a745;font-weight:bold;font-size:11px;">🏆 ¡<b>${data.from}</b> aceptó el Torneo! ¡A por la copa! 🚀</span>`;
+      }
+      if (typeof playRetroTone === 'function') playRetroTone(620, 'triangle', 0.2);
+      if (window._outgoingTournamentPlan && typeof window.startTournamentFromInvite === 'function') {
+        setTimeout(() => {
+          window.startTournamentFromInvite(window._outgoingTournamentPlan, true);
+        }, 350);
+      }
+    } else {
+      window._outgoingTournamentPlan = null;
+      if (typeof window.clearTournamentState === 'function') window.clearTournamentState();
+      if (inviteBox) {
+        inviteBox.innerHTML = `<span style="color:#c0392b;font-style:italic;font-size:11px;">🥺 <b>${data.from}</b> rechazó el torneo</span>`;
+      }
+    }
+  }
 
   // Reconexión inteligente al cambiar de red (Wi-Fi <-> 4G/5G) o volver a primer plano
   let wakeupDebounce = null;

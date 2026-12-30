@@ -377,6 +377,9 @@
       const isMe = player === myPlayer;
       if (isMe) playWinSound();
       else playLoseSound();
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult(player === 1 ? 'pinchi' : 'chimpi');
+      }
       return true;
     }
 
@@ -385,6 +388,9 @@
       isAnimating = false;
       updateTurnIndicator('🤝 ¡Empate en el tablero!', '#e67e22');
       if (typeof playRetroTone === 'function') playRetroTone(300, 'sine', 0.3);
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult('draw');
+      }
       return true;
     }
 

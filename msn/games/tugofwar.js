@@ -308,6 +308,9 @@
 
     playChompSound();
     checkCelebration(isPinchi);
+    if (typeof window.reportTournamentMatchResult === 'function') {
+      window.reportTournamentMatchResult(isPinchi ? 'pinchi' : 'chimpi');
+    }
   }
 
   function resolveFinalWinner() {
@@ -334,6 +337,9 @@
 
     playChompSound();
     if (diff !== 0) checkCelebration(isPinchi);
+    if (typeof window.reportTournamentMatchResult === 'function') {
+      window.reportTournamentMatchResult(diff > 0 ? 'pinchi' : (diff < 0 ? 'chimpi' : 'draw'));
+    }
   }
 
   function checkCelebration(isPinchiWinner) {

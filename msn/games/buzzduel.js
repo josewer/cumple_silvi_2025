@@ -409,6 +409,9 @@
     if (statusMsg) {
       statusMsg.innerHTML = `<span style="color:#28a745;font-size:14px;">🎉 ¡Fin del duelo! Resultado final: ${scorePinchi} - ${scoreChimpi}</span>`;
     }
+    if (typeof window.reportTournamentMatchResult === 'function') {
+      window.reportTournamentMatchResult(champName.includes('Pinchi') ? 'pinchi' : 'chimpi');
+    }
   }
 
   window.restartBuzzDuelGame = function() {

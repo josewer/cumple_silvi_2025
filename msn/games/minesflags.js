@@ -246,6 +246,9 @@
       } else {
         if (typeof playRetroTone === 'function') playRetroTone(180, 'sine', 0.32);
       }
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult(winnerSymbol === '🐧' ? 'pinchi' : 'chimpi');
+      }
     }
 
     function updateScoreAndStatus() {

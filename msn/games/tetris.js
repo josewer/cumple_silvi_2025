@@ -1581,6 +1581,11 @@
       if (isLive && !wonByOpponentTopOut) {
         sendLive({ type: 'tetris_finish', score: score, lines: lines });
       }
+      if (isLive && typeof window.reportTournamentMatchResult === 'function') {
+        const myRole = isChimpi ? 'chimpi' : 'pinchi';
+        const oppRole = isChimpi ? 'pinchi' : 'chimpi';
+        window.reportTournamentMatchResult(wonByOpponentTopOut ? myRole : oppRole);
+      }
 
       if (wonByOpponentTopOut) {
         playSeq([[523.25, 0.09], [659.25, 0.09], [783.99, 0.09], [1046.5, 0.25]], 'triangle', 0.10);

@@ -792,6 +792,9 @@
       }
 
       showRaceFinishScreen(true, timeStr, raceTotalMoves);
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult(isChimpi() ? 'chimpi' : 'pinchi');
+      }
     }
     return true;
   }
@@ -911,6 +914,10 @@
     clearRaceTimers();
     const rivalTime = formatTime(data.totalTime || 0);
     showRaceFinishScreen(false, rivalTime, data.totalMoves || 0);
+    if (typeof window.reportTournamentMatchResult === 'function') {
+      const w = (data && data.winner) ? data.winner : (isChimpi() ? 'pinchi' : 'chimpi');
+      window.reportTournamentMatchResult(w);
+    }
   };
 
   window._handleRemotePuzzleRematch = function(data) {

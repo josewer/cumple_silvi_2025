@@ -232,7 +232,7 @@ function createMockDom() {
       get innerHTML() { return this._innerHTML; },
       textContent: '',
       value: '',
-      querySelector: () => ({ style: {} }),
+      querySelector: () => ({ style: {}, insertBefore: () => {}, appendChild: () => {} }),
       querySelectorAll: () => [],
       addEventListener: (ev, fn) => { listeners[ev] = listeners[ev] || []; listeners[ev].push(fn); },
       removeEventListener: () => {},
@@ -335,6 +335,136 @@ test('openGuitarHeroGame() en modo Live P2P registra handlers y envía/recibe ev
   assert(dom.content.innerHTML.includes('ghLiveDuelBar'), 'Debe renderizar marcador en vivo ghLiveDuelBar');
   win._handleRemoteGuitarHeroScore({ score: 1500, combo: 12, tier: 1 });
   win._stopGuitarHeroSession();
+});
+
+test('Modo Torneo MSN registra juegos aleatorios y sincroniza marcador/muerte súbita', () => {
+  assert(minigamesCode.includes("'tournament'"), 'tournament falta en liveGameIds');
+  assert(liveCode.includes("case 'tournament_invite':"), 'Falta handler tournament_invite');
+  assert(liveCode.includes("case 'tournament_start_round':"), 'Falta handler tournament_start_round');
+  assert(liveCode.includes("case 'tournament_sync':"), 'Falta handler tournament_sync');
+
+  const dom = createMockDom();
+  const sent = [];
+  const win = {
+    gameModal: dom.modal,
+    gameTitle: dom.title,
+    gameContent: dom.content,
+    _liveConnection: { open: true, send: (p) => sent.push(p) },
+    _isChimpiMode: false,
+    addEventListener: () => {},
+    sendLiveGameAbandon: () => { win._abandoned = true; },
+    GH_CHARTS: chartCtx.window.GH_CHARTS,
+    generateMemoryDeckIds: () => Array.from({ length: 12 }, (_, i) => i),
+    generatePuzzleRaceConfig: (g) => ({ gridSize: g, rounds: ['a', 'b', 'c'] })
+  };
+  const openStub = (passArgs) => {
+    win.closeGameModal(passArgs);
+    win._opened = (win._opened || 0) + 1;
+  };
+  const ctx = {
+    window: win,
+    document: dom.document,
+    localStorage: { getItem: () => null, setItem: () => {} },
+    console,
+    Math,
+    setTimeout: () => 999,
+    clearTimeout: () => {},
+    openTicTacToeGame: () => openStub(true),
+    openConnect4Game: () => openStub(true),
+    openBuzzDuelGame: () => openStub(true),
+    openTugOfWarGame: () => openStub(true),
+    openAirHockeyGame: () => openStub(true),
+    openStackTowerGame: () => openStub(true),
+    openMemoryGame: () => openStub(true),
+    openPuzzleGame: () => openStub(undefined),
+    openMinesRaceGame: () => openStub(true),
+    openMinesFlagsGame: () => openStub(true),
+    openTetrisGame: () => openStub(true),
+    openBattleshipGame: () => openStub(true),
+    openGuitarHeroGame: () => openStub(true)
+  };
+  vm.createContext(ctx);
+  vm.runInContext(minigamesCode, ctx);
+  vm.runInContext(fs.readFileSync(path.join(MSN_DIR, 'games', 'tournament.js'), 'utf8'), ctx);
+
+  win.openTournamentGame();
+  assert(dom.content.innerHTML.includes('Modo Torneo MSN'), 'Debe renderizar el selector de torneo');
+  assert(dom.content.innerHTML.includes('3 Partidas') && dom.content.innerHTML.includes('5 Partidas') && dom.content.innerHTML.includes('7 Partidas'), 'Faltan opciones 3/5/7');
+  assert.strictEqual(typeof win.reportTournamentMatchResult, 'function');
+
+  // Simular torneo al mejor de 3 con empate 1-1 -> Muerte Súbita -> Campeona Pinchi
+  const plan = {
+    id: 'tour_test',
+    active: true,
+    finished: false,
+    champion: null,
+    hostRole: 'pinchi',
+    bestOf: 3,
+    targetWins: 2,
+    scorePinchi: 0,
+    scoreChimpi: 0,
+    roundIndex: 0,
+    inRound: true,
+    rounds: [
+      { index: 0, gameId: 'tictactoe', title: 'Tres en Raya', icon: '❌⭕', winner: null, suddenDeath: false, config: {} },
+      { index: 1, gameId: 'connect4', title: 'Conecta 4', icon: '🔴🔵', winner: null, suddenDeath: false, config: {} },
+      { index: 2, gameId: 'puzzle', title: 'Puzzle', icon: '🧩', winner: null, suddenDeath: false, config: {} }
+    ],
+    usedGameIds: ['tictactoe', 'connect4', 'puzzle']
+  };
+  win.startTournamentFromInvite(plan, true);
+  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_test', roundIndex: 0, round: plan.rounds[0], state: plan });
+  assert.strictEqual(win._opened, 1, 'Debe abrir el juego de la ronda');
+  assert.strictEqual(win.isTournamentActive(), true, 'closeGameModal(true) del juego no debe borrar el torneo');
+  assert(!win._abandoned, 'No debe enviar abandono al abrir ronda');
+  win.reportTournamentMatchResult('pinchi');
+  const sync1 = sent.find(p => p.type === 'tournament_sync');
+  assert(sync1 && sync1.state.scorePinchi === 1 && sync1.state.roundIndex === 1, 'Debe sumar punto 1 a Pinchi');
+
+  // Ronda 2 empate, Ronda 3 (puzzle llama a closeGameModal sin args) gana Chimpi -> Empate global 1-1 -> genera Ronda 4 Muerte Súbita
+  sync1.state.inRound = true;
+  win.reportTournamentMatchResult('draw');
+  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_test', roundIndex: 2, round: plan.rounds[2], state: sync1.state });
+  assert.strictEqual(win.isTournamentActive(), true, 'closeGameModal() en puzzle no debe cancelar torneo');
+  assert(!win._abandoned, 'No debe enviar abandono cuando puzzle llama closeGameModal()');
+  win.reportTournamentMatchResult('chimpi');
+  const sync3 = sent[sent.length - 1];
+  assert.strictEqual(sync3.state.rounds.length, 4, 'Debe añadir ronda de Muerte Súbita tras empate 1-1');
+  assert.strictEqual(sync3.state.rounds[3].suddenDeath, true);
+
+  // Ronda 4 gana Pinchi -> Campeona
+  sync3.state.inRound = true;
+  win.reportTournamentMatchResult('pinchi');
+  const sync4 = sent[sent.length - 1];
+  assert.strictEqual(sync4.state.finished, true);
+  assert.strictEqual(sync4.state.champion, 'pinchi');
+
+  // Simular reporte desde invitado (tournament_round_result) cuando anfitrión aún no lo procesó
+  const planGuest = {
+    id: 'tour_guest_test',
+    active: true,
+    finished: false,
+    champion: null,
+    hostRole: 'pinchi',
+    bestOf: 3,
+    targetWins: 2,
+    scorePinchi: 0,
+    scoreChimpi: 0,
+    roundIndex: 0,
+    inRound: true,
+    rounds: [
+      { index: 0, gameId: 'stacktower', title: 'Stack Tower', icon: '🏗️', winner: null, suddenDeath: false, config: {} },
+      { index: 1, gameId: 'connect4', title: 'Conecta 4', icon: '🔴🔵', winner: null, suddenDeath: false, config: {} },
+      { index: 2, gameId: 'puzzle', title: 'Puzzle', icon: '🧩', winner: null, suddenDeath: false, config: {} }
+    ],
+    usedGameIds: ['stacktower', 'connect4', 'puzzle']
+  };
+  win.startTournamentFromInvite(planGuest, true);
+  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_guest_test', roundIndex: 0, round: planGuest.rounds[0], state: planGuest });
+  sent.length = 0;
+  win._handleRemoteTournamentRoundResult({ tournamentId: 'tour_guest_test', roundIndex: 0, winner: 'chimpi' });
+  const syncGuest = sent.find(p => p.type === 'tournament_sync');
+  assert(syncGuest && syncGuest.state.scoreChimpi === 1, 'Anfitrión debe aceptar tournament_round_result del invitado');
 });
 
 console.log(`\n=============================================`);

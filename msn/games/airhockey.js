@@ -18,6 +18,19 @@
   let countdownText = '3';
   let stuckFrames = 0;
 
+  // Interpolación y throttling de red para suavidad en invitado (60/120 Hz)
+  let netTarget = {
+    hasState: false,
+    puckX: 150,
+    puckY: 210,
+    puckVx: 0,
+    puckVy: 0,
+    malletPinchiX: 150,
+    malletPinchiY: 365
+  };
+  let lastPaddleSendMs = 0;
+  let paddleThrottleTimer = null;
+
   // Dimensiones del campo virtual: 300 x 420
   const W = 300;
   const H = 420;
@@ -133,9 +146,11 @@
   function clearLoops() {
     isGameOver = true;
     isGoalScoring = false;
+    netTarget.hasState = false;
     if (animId) { cancelAnimationFrame(animId); animId = null; }
     if (broadcastInterval) { clearInterval(broadcastInterval); broadcastInterval = null; }
     if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+    if (paddleThrottleTimer) { clearTimeout(paddleThrottleTimer); paddleThrottleTimer = null; }
   }
 
   function playCountdownBeep(freq) {
@@ -168,6 +183,12 @@
     malletChimpi.y = 55;
     malletChimpi.vx = 0;
     malletChimpi.vy = 0;
+    netTarget.puckX = W / 2;
+    netTarget.puckY = H / 2;
+    netTarget.puckVx = 0;
+    netTarget.puckVy = 0;
+    netTarget.malletPinchiX = W / 2;
+    netTarget.malletPinchiY = H - 55;
 
     const status = document.getElementById('hockeyStatus');
     if (status && !isGameOver) status.textContent = '⏱️ ¡Preparados... 3!';
@@ -218,28 +239,50 @@
     function handlePointer(clientX, clientY) {
       if (isGameOver) return;
       const rect = canvas.getBoundingClientRect();
-      const x = Math.max(MALLET_RADIUS, Math.min(W - MALLET_RADIUS, clientX - rect.left));
-      const y = Math.max(MALLET_RADIUS, Math.min(H - MALLET_RADIUS, clientY - rect.top));
+      const rawX = rect.width ? (clientX - rect.left) * (W / rect.width) : (clientX - rect.left);
+      const rawY = rect.height ? (clientY - rect.top) * (H / rect.height) : (clientY - rect.top);
+      const x = Math.max(MALLET_RADIUS, Math.min(W - MALLET_RADIUS, rawX));
+      // Quien juegue siempre controla la mitad inferior desde su perspectiva
+      const bottomY = Math.max(H / 2 + MALLET_RADIUS, Math.min(H - MALLET_RADIUS, rawY));
 
       if (isChimpiRole) {
-        // Chimpi controla la mitad superior (y de 0 a H/2)
+        // Mesa rotada 180° para Chimpi: convertir su mitad inferior a coordenadas canónicas (arriba)
+        const canonX = W - x;
+        const canonY = H - bottomY;
         const prevX = malletChimpi.x;
         const prevY = malletChimpi.y;
-        malletChimpi.x = x;
-        malletChimpi.y = Math.min(H / 2 - MALLET_RADIUS, Math.max(MALLET_RADIUS, y));
+        malletChimpi.x = canonX;
+        malletChimpi.y = canonY;
         malletChimpi.vx = malletChimpi.x - prevX;
         malletChimpi.vy = malletChimpi.y - prevY;
 
         if (isLiveGame) {
-          const conn = getConnection();
-          if (conn) try { conn.send({ type: 'HOCKEY_PADDLE', x: malletChimpi.x, y: malletChimpi.y, vx: malletChimpi.vx, vy: malletChimpi.vy }); } catch (e) {}
+          const sendPaddleNow = () => {
+            lastPaddleSendMs = Date.now();
+            const conn = getConnection();
+            if (conn && conn.open) {
+              try {
+                conn.send({ type: 'HOCKEY_PADDLE', x: malletChimpi.x, y: malletChimpi.y, vx: malletChimpi.vx, vy: malletChimpi.vy });
+              } catch (e) {}
+            }
+          };
+          const nowMs = Date.now();
+          if (nowMs - lastPaddleSendMs >= 22) {
+            if (paddleThrottleTimer) { clearTimeout(paddleThrottleTimer); paddleThrottleTimer = null; }
+            sendPaddleNow();
+          } else if (!paddleThrottleTimer) {
+            paddleThrottleTimer = setTimeout(() => {
+              paddleThrottleTimer = null;
+              if (!isGameOver) sendPaddleNow();
+            }, 22);
+          }
         }
       } else {
-        // Pinchi controla la mitad inferior (y de H/2 a H)
+        // Pinchi controla la mitad inferior canónica (y de H/2 a H)
         const prevX = malletPinchi.x;
         const prevY = malletPinchi.y;
         malletPinchi.x = x;
-        malletPinchi.y = Math.max(H / 2 + MALLET_RADIUS, Math.min(H - MALLET_RADIUS, y));
+        malletPinchi.y = bottomY;
         malletPinchi.vx = malletPinchi.x - prevX;
         malletPinchi.vy = malletPinchi.y - prevY;
       }
@@ -257,7 +300,7 @@
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
-    // Transmisión 30fps desde el Host (Pinchi) al Guest (Chimpi)
+    // Transmisión 30fps desde el Host (Pinchi) al Guest (Chimpi) con velocidad para predicción suave
     if (isLiveGame && !isChimpiRole) {
       broadcastInterval = setInterval(() => {
         const conn = getConnection();
@@ -267,6 +310,8 @@
               type: 'HOCKEY_STATE',
               puckX: puck.x,
               puckY: puck.y,
+              puckVx: puck.vx,
+              puckVy: puck.vy,
               scoreHost: scorePinchi,
               scoreGuest: scoreChimpi,
               malletPinchiX: malletPinchi.x,
@@ -279,18 +324,62 @@
       }, 33);
     }
 
-    function loop() {
-      // 1. Simulación física (sólo la ejecuta Pinchi como Host, o en modo solitario)
-      if (!isLiveGame || !isChimpiRole) {
-        updatePhysics();
-      }
+    const FIXED_STEP = 1000 / 60;
+    let lastTs = 0;
+    let acc = 0;
 
-      // Damping gradual de velocidad de los mazos cuando el dedo se detiene
-      malletPinchi.vx *= 0.65;
-      malletPinchi.vy *= 0.65;
-      if (!isLiveGame) {
-        malletChimpi.vx *= 0.65;
-        malletChimpi.vy *= 0.65;
+    function loop(nowTs) {
+      const ts = typeof nowTs === 'number' ? nowTs : Date.now();
+      if (!lastTs) lastTs = ts;
+      const elapsed = Math.min(50, Math.max(0, ts - lastTs));
+      lastTs = ts;
+
+      // 1. Simulación física a paso fijo (60 Hz) para Host / Solitario
+      if (!isLiveGame || !isChimpiRole) {
+        acc += elapsed;
+        let steps = 0;
+        while (acc >= FIXED_STEP && steps < 3) {
+          updatePhysics();
+          malletPinchi.vx *= 0.65;
+          malletPinchi.vy *= 0.65;
+          if (!isLiveGame) {
+            malletChimpi.vx *= 0.65;
+            malletChimpi.vy *= 0.65;
+          }
+          acc -= FIXED_STEP;
+          steps++;
+        }
+      } else {
+        // Invitado (Chimpi): predicción + interpolación suave entre snapshots de 30 Hz
+        const dtFrames = Math.min(2.5, Math.max(0.2, elapsed / FIXED_STEP));
+        if (netTarget.hasState) {
+          if (countdown === 0 && !isGoalScoring) {
+            netTarget.puckX += netTarget.puckVx * dtFrames;
+            netTarget.puckY += netTarget.puckVy * dtFrames;
+            if (netTarget.puckX - PUCK_RADIUS < 0) {
+              netTarget.puckX = PUCK_RADIUS;
+              netTarget.puckVx = Math.abs(netTarget.puckVx);
+            } else if (netTarget.puckX + PUCK_RADIUS > W) {
+              netTarget.puckX = W - PUCK_RADIUS;
+              netTarget.puckVx = -Math.abs(netTarget.puckVx);
+            }
+          }
+          const dist = Math.hypot(netTarget.puckX - puck.x, netTarget.puckY - puck.y);
+          if (countdown > 0 || isGoalScoring || dist > 55) {
+            puck.x = netTarget.puckX;
+            puck.y = netTarget.puckY;
+          } else {
+            const blend = Math.min(1, 0.42 * dtFrames);
+            puck.x += (netTarget.puckX - puck.x) * blend;
+            puck.y += (netTarget.puckY - puck.y) * blend;
+          }
+          const mBlend = Math.min(1, 0.45 * dtFrames);
+          malletPinchi.x += (netTarget.malletPinchiX - malletPinchi.x) * mBlend;
+          malletPinchi.y += (netTarget.malletPinchiY - malletPinchi.y) * mBlend;
+        }
+        const damp = Math.pow(0.65, dtFrames);
+        malletChimpi.vx *= damp;
+        malletChimpi.vy *= damp;
       }
 
       // 2. Renderizado gráfico
@@ -304,47 +393,48 @@
     animId = requestAnimationFrame(loop);
   }
 
+  function stepAiMallet(mallet, isBottomHalf) {
+    const minY = isBottomHalf ? (H / 2 + MALLET_RADIUS) : MALLET_RADIUS;
+    const maxY = isBottomHalf ? (H - MALLET_RADIUS) : (H / 2 - MALLET_RADIUS);
+    const inOwnHalf = isBottomHalf ? (puck.y > H / 2) : (puck.y < H / 2);
+    const cornerY = isBottomHalf ? (puck.y > H - 75) : (puck.y < 75);
+    const yPush = isBottomHalf ? 8 : -8;
+    const yOpen = isBottomHalf ? 25 : -25;
+
+    let targetX, targetY;
+    if (inOwnHalf) {
+      if (puck.x < 65 && cornerY) {
+        targetX = puck.x + 32;
+        targetY = Math.max(minY, Math.min(maxY, puck.y + yPush));
+      } else if (puck.x > W - 65 && cornerY) {
+        targetX = puck.x - 32;
+        targetY = Math.max(minY, Math.min(maxY, puck.y + yPush));
+      } else {
+        targetX = puck.x;
+        targetY = Math.max(minY, Math.min(maxY, puck.y + yOpen));
+      }
+    } else {
+      targetX = W / 2 + (puck.x - W / 2) * 0.45;
+      targetY = isBottomHalf ? (H - 55) : 55;
+    }
+
+    const prevX = mallet.x;
+    const prevY = mallet.y;
+    mallet.x += (targetX - mallet.x) * 0.12;
+    mallet.y += (targetY - mallet.y) * 0.12;
+    mallet.x = Math.max(MALLET_RADIUS, Math.min(W - MALLET_RADIUS, mallet.x));
+    mallet.y = Math.max(minY, Math.min(maxY, mallet.y));
+    mallet.vx = mallet.x - prevX;
+    mallet.vy = mallet.y - prevY;
+  }
+
   function updatePhysics() {
     // Si estamos en cuenta atrás o celebrando un gol, no actualizar físicas del disco
     if (countdown > 0 || isGoalScoring) return;
 
-    // Si estamos en solitario, IA mejorada para Chimpi con inteligencia de esquinas
+    // Si estamos en solitario, la IA controla el mazo contrario
     if (!isLiveGame) {
-      let targetX, targetY;
-      if (puck.y < H / 2) {
-        // ¿Está el disco en una esquina superior?
-        const inTopLeft = puck.x < 65 && puck.y < 75;
-        const inTopRight = puck.x > W - 65 && puck.y < 75;
-
-        if (inTopLeft) {
-          // Si está en la esquina izquierda, Chimpi se coloca a la derecha del disco para barrerlo hacia el centro
-          targetX = puck.x + 32;
-          targetY = Math.max(MALLET_RADIUS + 12, puck.y - 8);
-        } else if (inTopRight) {
-          // Si está en la esquina derecha, Chimpi se coloca a la izquierda para barrerlo hacia el centro
-          targetX = puck.x - 32;
-          targetY = Math.max(MALLET_RADIUS + 12, puck.y - 8);
-        } else {
-          // Disco en juego abierto: se lanza hacia el disco con ímpetu
-          targetX = puck.x;
-          targetY = Math.max(MALLET_RADIUS + 8, puck.y - 25);
-        }
-      } else {
-        // Disco en campo de Pinchi: defender el centro de su portería
-        targetX = W / 2 + (puck.x - W / 2) * 0.45;
-        targetY = 55;
-      }
-
-      const prevX = malletChimpi.x;
-      const prevY = malletChimpi.y;
-
-      malletChimpi.x += (targetX - malletChimpi.x) * 0.12;
-      malletChimpi.y += (targetY - malletChimpi.y) * 0.12;
-      malletChimpi.x = Math.max(MALLET_RADIUS, Math.min(W - MALLET_RADIUS, malletChimpi.x));
-      malletChimpi.y = Math.max(MALLET_RADIUS, Math.min(H / 2 - MALLET_RADIUS, malletChimpi.y));
-
-      malletChimpi.vx = malletChimpi.x - prevX;
-      malletChimpi.vy = malletChimpi.y - prevY;
+      stepAiMallet(isChimpiRole ? malletPinchi : malletChimpi, isChimpiRole);
     }
 
     // Movimiento del disco
@@ -533,6 +623,9 @@
 
       const isMe = (scorePinchi >= 5 && !isChimpiRole) || (scoreChimpi >= 5 && isChimpiRole);
       if (isMe && typeof dispararConfetiCanvas === 'function') dispararConfetiCanvas();
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult(scorePinchi >= 5 ? 'pinchi' : 'chimpi');
+      }
     } else {
       // Pausa breve de celebración y cuenta atrás de 3 segundos para el siguiente saque
       setTimeout(() => {
@@ -547,6 +640,13 @@
     // Fondo de hielo
     ctx.fillStyle = '#dff9fb';
     ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (isChimpiRole) {
+      // Rotar la mesa 180° para que Chimpi vea y controle su portería abajo
+      ctx.translate(W, H);
+      ctx.rotate(Math.PI);
+    }
 
     // Línea central y círculo
     ctx.strokeStyle = '#70a1ff';
@@ -580,7 +680,7 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Mazo Chimpi 🐷 (Arriba)
+    // Mazo Chimpi 🐷
     ctx.fillStyle = '#ff9ff3';
     ctx.beginPath();
     ctx.arc(malletChimpi.x, malletChimpi.y, MALLET_RADIUS, 0, Math.PI * 2);
@@ -591,9 +691,13 @@
     ctx.font = '18px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🐷', malletChimpi.x, malletChimpi.y);
+    ctx.save();
+    ctx.translate(malletChimpi.x, malletChimpi.y);
+    if (isChimpiRole) ctx.rotate(Math.PI);
+    ctx.fillText('🐷', 0, 0);
+    ctx.restore();
 
-    // Mazo Pinchi 🐧 (Abajo)
+    // Mazo Pinchi 🐧
     ctx.fillStyle = '#70a1ff';
     ctx.beginPath();
     ctx.arc(malletPinchi.x, malletPinchi.y, MALLET_RADIUS, 0, Math.PI * 2);
@@ -601,7 +705,13 @@
     ctx.strokeStyle = '#0984e3';
     ctx.lineWidth = 3;
     ctx.stroke();
-    ctx.fillText('🐧', malletPinchi.x, malletPinchi.y);
+    ctx.save();
+    ctx.translate(malletPinchi.x, malletPinchi.y);
+    if (isChimpiRole) ctx.rotate(Math.PI);
+    ctx.fillText('🐧', 0, 0);
+    ctx.restore();
+
+    ctx.restore();
 
     // Overlay visual de cuenta atrás (3, 2, 1, ¡YA!)
     if (countdownText) {
@@ -645,12 +755,17 @@
 
   window._handleRemoteHockeyState = function(data) {
     if (!data || isGameOver) return;
-    puck.x = data.puckX;
-    puck.y = data.puckY;
+    netTarget.hasState = true;
+    netTarget.puckX = data.puckX;
+    netTarget.puckY = data.puckY;
+    netTarget.puckVx = typeof data.puckVx === 'number' ? data.puckVx : 0;
+    netTarget.puckVy = typeof data.puckVy === 'number' ? data.puckVy : 0;
+    puck.vx = netTarget.puckVx;
+    puck.vy = netTarget.puckVy;
+    if (data.malletPinchiX) netTarget.malletPinchiX = data.malletPinchiX;
+    if (data.malletPinchiY) netTarget.malletPinchiY = data.malletPinchiY;
     scorePinchi = data.scoreHost;
     scoreChimpi = data.scoreGuest;
-    if (data.malletPinchiX) malletPinchi.x = data.malletPinchiX;
-    if (data.malletPinchiY) malletPinchi.y = data.malletPinchiY;
     if (typeof data.countdown === 'number') {
       countdown = data.countdown;
       countdownText = data.countdownText || '';
@@ -660,6 +775,18 @@
     const sC = document.getElementById('hkScoreC');
     if (sP) sP.textContent = scorePinchi;
     if (sC) sC.textContent = scoreChimpi;
+
+    if (scorePinchi >= 5 || scoreChimpi >= 5) {
+      isGameOver = true;
+      const status = document.getElementById('hockeyStatus');
+      const champ = scorePinchi >= 5 ? '¡PINCHI 🐧 SE CORONA CAMPEONA!' : '¡CHIMPI 🐷 CONQUISTA EL HIELO!';
+      if (status) status.innerHTML = `🏆 <span style="color:#d35400;">${champ}</span>`;
+      const isMe = (scorePinchi >= 5 && !isChimpiRole) || (scoreChimpi >= 5 && isChimpiRole);
+      if (isMe && typeof dispararConfetiCanvas === 'function') dispararConfetiCanvas();
+      if (typeof window.reportTournamentMatchResult === 'function') {
+        window.reportTournamentMatchResult(scorePinchi >= 5 ? 'pinchi' : 'chimpi');
+      }
+    }
   };
 
   window.openAirHockeyGame = openAirHockeyGame;

@@ -504,8 +504,9 @@
     stopActiveSession();
     injectStyles();
 
+    const ghOpts = (chartId && typeof chartId === 'object') ? chartId : null;
     const isForceSolo = forceSolo === true;
-    const initialChartId = typeof forceSolo === 'string' ? forceSolo : chartId;
+    const initialChartId = ghOpts ? ghOpts.chartId : (typeof forceSolo === 'string' ? forceSolo : chartId);
     const isLive = !isForceSolo && !!(window._liveConnection && window._liveConnection.open);
     const isChimpi = !!window._isChimpiMode;
     const mySymbol = isChimpi ? '🐷' : '🐧';
@@ -556,10 +557,10 @@
     }
 
     clearLegacySavedOffset();
-    let selectedDiff = 'easy';
+    let selectedDiff = (ghOpts && ghOpts.diffKey) ? ghOpts.diffKey : 'easy';
     let offsetMs = 0;
     let optimizedMode = getSavedOptimized();
-    let customDurationSec = 0; // 0 = Completa
+    let customDurationSec = (ghOpts && typeof ghOpts.durationSec === 'number') ? ghOpts.durationSec : 0; // 0 = Completa
 
     // Limpiar sesión al cerrar el modal desde la X
     const closeBtn = document.getElementById('closeGameBtn');
@@ -772,6 +773,11 @@
           statusBanner = `<div style="margin:6px 0;font-size:15px;color:#fb7185;font-weight:900;">🏆 ¡GANA ${opponentName.toUpperCase()} ${opponentSymbol}!</div>`;
         } else {
           statusBanner = `<div style="margin:6px 0;font-size:15px;color:#fde047;font-weight:900;">🤝 ¡EMPATE ÉPICO!</div>`;
+        }
+        if (typeof window.reportTournamentMatchResult === 'function') {
+          const myRole = isChimpi ? 'chimpi' : 'pinchi';
+          const oppRole = isChimpi ? 'pinchi' : 'chimpi';
+          window.reportTournamentMatchResult(myPts > oppPts ? myRole : (oppPts > myPts ? oppRole : 'draw'));
         }
       }
       content.innerHTML = `
@@ -2093,7 +2099,12 @@
       rafId = requestAnimationFrame(renderFrame);
     }
 
-    renderMenu();
+    if (ghOpts && ghOpts.autoStart) {
+      if (modal) modal.style.display = 'flex';
+      startSong(selectedDiff);
+    } else {
+      renderMenu();
+    }
   }
 
   window.openGuitarHeroGame = openGuitarHeroGame;
