@@ -418,3 +418,18 @@ Juego completo en 3 dimensiones inspirado en **Mario Party / LEGO Party**, integ
     - **Duelo Online 1v1 P2P:**
       - Barra lateral en vivo con la altura del rival (`stack_state`), detección automática del ganador (`stack_finish` — victoria inmediata si el rival ya cayó y superas su altura) y revancha (`stack_rematch`).
       - Registrado como `'stacktower'` en `MSN_GAMES_CATALOG`, `HUB_GAME_CATEGORIES` (`'arcade'`) y `liveGameIds` (`msn/minigames.js`), enrutado en los 5 puntos de invitación/apertura de `msn/live_chimpi.js`, cargado en `msn/index.html` y precacheado en `msn/sw.js`.
+
+26. **Conexión P2P fuera de WiFi (4G/5G con Metered TURN/TURNS), Despliegue en GitHub Actions y Mejoras en Tetris MSN:**
+    - **Ajustes en Tetris MSN (`msn/games/tetris.js`):**
+      - Curva de velocidad progresiva suavizada y extendida hasta el **nivel 19**.
+      - Opción para activar o desactivar la **Sombra** de caída de la pieza (activada por defecto).
+      - Duración del ataque **Niebla** ajustada a **5 segundos** (`NIEBLA 5s`) y filas enviadas renombradas a **Regalitos** (`+N REGALITOS`).
+    - **Relay WebRTC en redes móviles 4G/5G (`msn/live_chimpi.js`):**
+      - Configurado `iceServersList` con STUN y servidores **Metered Europe TURN/TURNS** (`stun.relay.metered.ca:80`, `europe.relay.metered.ca:80` UDP/TCP, `europe.relay.metered.ca:443` UDP y `turns:europe.relay.metered.ca:443?transport=tcp`).
+      - Prioriza `window.LOCAL_TURN_CONFIG` (`msn/turn_config.local.js`, ignorado en Git) en desarrollo local y los marcadores inyectados en producción, manteniendo 0 MB de gasto TURN cuando ambos dispositivos pueden conectar directo por WiFi (`host`/`srflx`).
+      - Añadido diagnóstico en consola (`TURN activo: SÍ / NO`, eventos `icecandidate` con tipo `host`/`srflx`/`relay` e `icecandidateerror`).
+    - **Despliegue automático en GitHub Pages (`.github/workflows/deploy.yml` + `msn/sw.js`):**
+      - Configurado GitHub Pages con **Source: GitHub Actions** (en lugar de *Deploy from a branch*) para que cada `git push` a `main`/`master` (y ejecución manual con `workflow_dispatch`) publique con los secretos inyectados.
+      - Workflow estructurado en dos jobs (`build` → `deploy` con `needs: build`) usando `actions/checkout@v4`, `actions/configure-pages@v5`, `actions/upload-pages-artifact@v4` y `actions/deploy-pages@v4`.
+      - Sustituido `sed` por un script `node -e` (`replaceAll` + `JSON.stringify`) que inyecta `secrets.TURN_USERNAME` y `secrets.TURN_PASSWORD` de forma segura frente a caracteres especiales y falla si no se reemplazan los marcadores.
+      - Actualizado `CACHE_NAME` en `msn/sw.js` a `'msn-pinchi-v92'`.

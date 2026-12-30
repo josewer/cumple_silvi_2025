@@ -1251,7 +1251,7 @@
             <span>${mySymbol} <b>${myName}</b>${isDuel ? ` vs ${rivalSymbol} <b>${rivalName}</b>` : ` · <span style="color:#94a3b8;font-size:11px;">Récord: <b id="ttBestVal" style="color:#fde047;">${best}</b></span>`}</span>
             <div style="display:flex;align-items:center;gap:5px;">
               <button type="button" id="ttMusicBtn" class="tt-top-mini-btn">${musicEnabled ? '🔊 Música' : '🔇 Silencio'}</button>
-              <button type="button" id="ttGhostBtn" class="tt-top-mini-btn" title="Mostrar u ocultar sombra de caída">${ghostEnabled ? 'Sombra' : 'Sombra OFF'}</button>
+              <button type="button" id="ttGhostBtn" class="tt-top-mini-btn" title="Mostrar u ocultar sombra de caída">${ghostEnabled ? '👻 Sombra' : '🚫 Sombra'}</button>
               <button type="button" id="ttRestartBtn" class="tt-top-mini-btn" title="Reiniciar partida">🔄 Reiniciar</button>
               <button type="button" id="ttHubBackBtn" class="tt-top-mini-btn" title="Volver a la Sala de Juegos">🔙 Sala</button>
               ${isLive ? `<span class="tt-live-pill">🟢 1v1</span>` : ''}
@@ -1405,12 +1405,40 @@
 
       // Estrellas ambientales persistentes a partir del Nivel 11 (Prestigio >= 1)
       if (tier > 0) {
+        const nowT = Date.now() * 0.001;
         for (let i = 0; i < ambientStars.length; i++) {
           const st = ambientStars[i];
           ctx.save();
           ctx.globalAlpha = st.alpha;
-          ctx.fillStyle = theme.border;
-          ctx.fillRect(st.x, st.y, st.size, st.size);
+          ctx.fillStyle = tier >= 3 ? `hsl(${(nowT * 60 + i * 28) % 360}, 90%, 72%)` : theme.border;
+          if (tier >= 3 && i % 3 === 0) {
+            // Destellos en cruz (✦) para Vuelta 3+ (niveles 31+)
+            const r = st.size + 2;
+            ctx.fillRect(st.x - r, st.y, r * 2 + 1, 1.5);
+            ctx.fillRect(st.x, st.y - r, 1.5, r * 2 + 1);
+          } else {
+            ctx.fillRect(st.x, st.y, st.size, st.size);
+          }
+          // Estelas fugaces para Vuelta 2+ (niveles 21+)
+          if (tier >= 2 && i % 4 === 0) {
+            ctx.globalAlpha = st.alpha * 0.45;
+            ctx.strokeStyle = tier >= 3 ? `hsl(${(nowT * 60 + i * 28) % 360}, 90%, 72%)` : theme.border;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(st.x - 8, st.y + 14);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        // Pulso luminoso / aura en el borde interior del tablero para Vuelta 2+
+        if (tier >= 2) {
+          const pulse = 0.14 + 0.1 * Math.sin(nowT * 3.2);
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          ctx.strokeStyle = tier >= 3 ? `hsl(${(nowT * 75) % 360}, 95%, 68%)` : theme.border;
+          ctx.lineWidth = tier >= 3 ? 4 : 2.5;
+          ctx.strokeRect(1.5, 1.5, cv.width - 3, cv.height - 3);
           ctx.restore();
         }
       }
@@ -1847,7 +1875,7 @@
       ghostBtn.addEventListener('click', () => {
         ghostEnabled = !ghostEnabled;
         try { localStorage.setItem(GHOST_KEY, ghostEnabled ? '1' : '0'); } catch (e) {}
-        ghostBtn.textContent = ghostEnabled ? 'Sombra' : 'Sombra OFF';
+        ghostBtn.textContent = ghostEnabled ? '👻 Sombra' : '🚫 Sombra';
         drawBoard();
       });
     }
@@ -2022,6 +2050,7 @@
       });
     }
 
+    let lastKeyDownMs = 0;
     const onKeyDown = (e) => {
       if (stopped || gameOver) return;
       startMusicIfEnabled();
@@ -2030,7 +2059,16 @@
       }
       if (e.code === 'ArrowLeft') movePiece(-1, 0);
       else if (e.code === 'ArrowRight') movePiece(1, 0);
-      else if (e.code === 'ArrowDown') { if (movePiece(0, 1)) { score += 1; syncStatsUI(); } }
+      else if (e.code === 'ArrowDown') {
+        const now = Date.now();
+        if (!e.repeat && (now - lastKeyDownMs) < 260) {
+          lastKeyDownMs = 0;
+          hardDrop();
+        } else {
+          if (!e.repeat) lastKeyDownMs = now;
+          if (movePiece(0, 1)) { score += 1; syncStatsUI(); }
+        }
+      }
       else if (e.code === 'ArrowUp') rotatePiece();
       else if (e.code === 'Space') hardDrop();
       else if (e.code === 'KeyC' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') holdPiece();
