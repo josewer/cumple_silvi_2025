@@ -209,7 +209,7 @@
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
         display: block;
         aspect-ratio: 1 / 2;
-        height: min(420px, 48vh);
+        height: min(420px, 46vh);
         width: auto;
         max-width: calc(100% - 92px);
         touch-action: none;
@@ -424,9 +424,15 @@
     if (title) title.textContent = '🧱 Tetris MSN';
     if (modal) {
       const win = modal.querySelector('.game-window');
-      if (win) win.style.maxWidth = '460px';
+      if (win) {
+        win.style.maxWidth = '460px';
+        win.style.maxHeight = '96vh';
+      }
     }
-    if (content) content.style.padding = '6px 4px';
+    if (content) {
+      content.style.padding = '6px 4px';
+      content.style.maxHeight = '90vh';
+    }
 
     function showModeSelector() {
       if (!content) return;

@@ -30,7 +30,10 @@ function closeGameModal(isRemoteClose) {
   if (modal && !window._switchingTournamentView) {
     modal.style.display = 'none';
     var win = modal.querySelector('.game-window');
-    if (win) win.style.maxWidth = '';
+    if (win) {
+      win.style.maxWidth = '';
+      win.style.maxHeight = '';
+    }
   }
   var hudEl = document.getElementById('msnTournamentHud');
   if (hudEl && hudEl.parentNode) hudEl.parentNode.removeChild(hudEl);
