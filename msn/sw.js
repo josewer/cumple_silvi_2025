@@ -1,5 +1,5 @@
-// Service Worker v103 - Chimpi & Pinchi Party 3D Deluxe (Modo Torneo MSN, Air Hockey suave 60Hz, Stack Tower)
-const CACHE_NAME = 'msn-pinchi-v103';
+// Service Worker v104 - Chimpi & Pinchi Party 3D Deluxe (Guitar Hero iOS unlock, Torneo 1-punto, Tetris Android)
+const CACHE_NAME = 'msn-pinchi-v104';
 
 const CORE_ASSETS = [
   './',

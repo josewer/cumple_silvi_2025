@@ -149,7 +149,7 @@
         background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%);
         border: 2px solid #38bdf8;
         border-radius: 12px;
-        padding: 10px;
+        padding: 8px;
         box-sizing: border-box;
         font-family: Tahoma, Arial, sans-serif;
         user-select: none;
@@ -208,10 +208,10 @@
         border-radius: 6px;
         box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
         display: block;
-        width: 210px;
-        height: 420px;
-        max-height: 45vh;
-        object-fit: contain;
+        aspect-ratio: 1 / 2;
+        height: min(420px, 48vh);
+        width: auto;
+        max-width: calc(100% - 92px);
         touch-action: none;
         transition: border-color 0.6s ease, box-shadow 0.6s ease;
       }
@@ -426,6 +426,7 @@
       const win = modal.querySelector('.game-window');
       if (win) win.style.maxWidth = '460px';
     }
+    if (content) content.style.padding = '6px 4px';
 
     function showModeSelector() {
       if (!content) return;

@@ -221,6 +221,7 @@
     }
 
     function finishGame(winnerSymbol) {
+      if (gameOver) return;
       gameOver = true;
       window._activeLiveGame = null;
       renderBoard();

@@ -418,13 +418,15 @@ test('Modo Torneo MSN registra juegos aleatorios y sincroniza marcador/muerte sÃ
   assert.strictEqual(win.isTournamentActive(), true, 'closeGameModal(true) del juego no debe borrar el torneo');
   assert(!win._abandoned, 'No debe enviar abandono al abrir ronda');
   win.reportTournamentMatchResult('pinchi');
+  // Segunda llamada duplicada dentro de la misma ronda no debe sumar 2-0
+  win.reportTournamentMatchResult('pinchi');
   const sync1 = sent.find(p => p.type === 'tournament_sync');
-  assert(sync1 && sync1.state.scorePinchi === 1 && sync1.state.roundIndex === 1, 'Debe sumar punto 1 a Pinchi');
+  assert(sync1 && sync1.state.scorePinchi === 1 && sync1.state.roundIndex === 1, 'Debe sumar exactamente 1 punto a Pinchi');
 
   // Ronda 2 empate, Ronda 3 (puzzle llama a closeGameModal sin args) gana Chimpi -> Empate global 1-1 -> genera Ronda 4 Muerte SÃºbita
-  sync1.state.inRound = true;
+  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_test', roundIndex: 1, round: plan.rounds[1], state: sync1.state });
   win.reportTournamentMatchResult('draw');
-  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_test', roundIndex: 2, round: plan.rounds[2], state: sync1.state });
+  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_test', roundIndex: 2, round: plan.rounds[2], state: sent[sent.length - 1].state });
   assert.strictEqual(win.isTournamentActive(), true, 'closeGameModal() en puzzle no debe cancelar torneo');
   assert(!win._abandoned, 'No debe enviar abandono cuando puzzle llama closeGameModal()');
   win.reportTournamentMatchResult('chimpi');
@@ -433,7 +435,7 @@ test('Modo Torneo MSN registra juegos aleatorios y sincroniza marcador/muerte sÃ
   assert.strictEqual(sync3.state.rounds[3].suddenDeath, true);
 
   // Ronda 4 gana Pinchi -> Campeona
-  sync3.state.inRound = true;
+  win._handleRemoteTournamentStartRound({ tournamentId: 'tour_test', roundIndex: 3, round: sync3.state.rounds[3], state: sync3.state });
   win.reportTournamentMatchResult('pinchi');
   const sync4 = sent[sent.length - 1];
   assert.strictEqual(sync4.state.finished, true);

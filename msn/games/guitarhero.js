@@ -919,8 +919,9 @@
                 <b id="ghComboText" style="color:#4ade80;">0</b>
               </div>
             </div>
-            <div class="gh-stage">
+            <div class="gh-stage" style="position:relative;">
               <canvas id="ghCanvas" class="gh-canvas" width="400" height="300"></canvas>
+              <button type="button" id="ghAudioUnlockBtn" style="display:none;position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:25;background:linear-gradient(90deg,#f59e0b,#eab308);color:#1f1300;border:2px solid #fef08a;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,0.55);cursor:pointer;">🔊 Toca aquí para activar la música</button>
               <div id="ghPadBar" class="gh-pad-bar" style="grid-template-columns:repeat(${lanes}, 1fr);">
                 ${padsHtml}
               </div>
@@ -945,6 +946,79 @@
 
       const audio = new Audio(chart.audio);
       audio.preload = 'auto';
+      const unlockBtn = document.getElementById('ghAudioUnlockBtn');
+      window._activeGameCleanup = stopActiveSession;
+
+      let fallbackClockStartMs = null;
+      let fallbackClockOffsetSec = 0;
+      let audioNeedsUnlock = false;
+
+      function getPlayTime() {
+        if (!audio.paused && !audioNeedsUnlock && audio.currentTime > 0) {
+          return audio.currentTime;
+        }
+        if (songStarted && fallbackClockStartMs !== null) {
+          return fallbackClockOffsetSec + (performance.now() - fallbackClockStartMs) / 1000;
+        }
+        return audio.currentTime || 0;
+      }
+
+      function tryStartAudio(seekSec) {
+        const targetSec = typeof seekSec === 'number' ? seekSec : 0;
+        fallbackClockOffsetSec = targetSec;
+        fallbackClockStartMs = performance.now();
+        if (targetSec > 0) {
+          if (audio.readyState >= 1) {
+            try { audio.currentTime = targetSec; } catch (e) {}
+          } else {
+            audio.addEventListener('loadedmetadata', () => {
+              if (!stopped && !ended) {
+                try { audio.currentTime = getPlayTime(); } catch (e) {}
+              }
+            }, { once: true });
+          }
+        }
+        try {
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              audioNeedsUnlock = false;
+              if (unlockBtn) unlockBtn.style.display = 'none';
+            }).catch(() => {
+              audioNeedsUnlock = true;
+              if (unlockBtn) unlockBtn.style.display = 'inline-block';
+            });
+          }
+        } catch (e) {
+          audioNeedsUnlock = true;
+          if (unlockBtn) unlockBtn.style.display = 'inline-block';
+        }
+      }
+
+      function unlockAudioFromGesture() {
+        if (!audioNeedsUnlock && !audio.paused) return;
+        const syncTime = songStarted ? getPlayTime() : 0;
+        if (syncTime > 0 && audio.readyState >= 1) {
+          try { audio.currentTime = syncTime; } catch (e) {}
+        }
+        try {
+          const p = audio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              audioNeedsUnlock = false;
+              if (unlockBtn) unlockBtn.style.display = 'none';
+            }).catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      if (unlockBtn) {
+        unlockBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          unlockAudioFromGesture();
+        });
+      }
 
       let rafId = null;
       let stopped = false;
@@ -1093,12 +1167,13 @@
 
       function pressLane(lane) {
         if (stopped || ended || lane < 0 || lane >= lanes) return;
+        if (songStarted && audioNeedsUnlock) unlockAudioFromGesture();
         laneDown[lane] = true;
         laneFlash[lane] = 1;
         const padBtn = padBar ? padBar.querySelector(`[data-lane="${lane}"]`) : null;
         if (padBtn) padBtn.classList.add('active');
 
-        const songT = audio.currentTime - totalOffsetSec;
+        const songT = getPlayTime() - totalOffsetSec;
         // Buscar la nota pendiente más cercana en ese carril dentro de la ventana hitGreat
         let bestNote = null;
         let bestDiff = Infinity;
@@ -1364,12 +1439,11 @@
           if (!songStarted) {
             songStarted = true;
             countdownLeft = 0;
-            try { audio.currentTime = introSkipTarget; } catch (e) {}
-            audio.play().catch(err => {
-              console.warn('Error reproduciendo audio en Guitar Hero MSN:', err);
-            });
+            tryStartAudio(introSkipTarget);
             showPopup('¡LISTO!', '#fef08a', { life: 0.75, yRatio: 0.42, fontSize: 32 });
-          } else if (audio.currentTime < introSkipTarget) {
+          } else if (getPlayTime() < introSkipTarget) {
+            fallbackClockOffsetSec = introSkipTarget;
+            fallbackClockStartMs = performance.now();
             try { audio.currentTime = introSkipTarget; } catch (e) {}
           }
           skipIntroBtn.style.display = 'none';
@@ -1390,30 +1464,28 @@
           if (countdownLeft <= 0) {
             songStarted = true;
             countdownLeft = 0;
-            if (isLive && hasLongIntro) {
-              try { audio.currentTime = introSkipTarget; } catch (e) {}
-            }
-            audio.play().catch(err => {
-              console.warn('Error reproduciendo audio en Guitar Hero MSN:', err);
-            });
+            const startSeek = (isLive && hasLongIntro) ? introSkipTarget : 0;
+            tryStartAudio(startSeek);
             showPopup('¡LISTO!', '#fef08a', { life: 0.75, yRatio: 0.42, fontSize: 32 });
           }
         }
 
-        if (skipIntroBtn && skipIntroBtn.style.display !== 'none' && songStarted && audio.currentTime >= introSkipTarget) {
+        const curPlayTime = songStarted ? getPlayTime() : 0;
+
+        if (skipIntroBtn && skipIntroBtn.style.display !== 'none' && songStarted && curPlayTime >= introSkipTarget) {
           skipIntroBtn.style.display = 'none';
         }
 
-        const songT = songStarted ? (audio.currentTime - totalOffsetSec) : (-countdownLeft - totalOffsetSec);
+        const songT = songStarted ? (curPlayTime - totalOffsetSec) : (-countdownLeft - totalOffsetSec);
         const dur = effectiveDuration;
 
-        if (songStarted && customDurationSec > 0 && audio.currentTime >= effectiveDuration) {
+        if (songStarted && curPlayTime >= effectiveDuration) {
           finishSong();
           return;
         }
 
-        if (progEl) progEl.style.width = `${Math.min(100, (Math.max(0, audio.currentTime) / dur) * 100)}%`;
-        if (timeEl) timeEl.textContent = formatTime(audio.currentTime);
+        if (progEl) progEl.style.width = `${Math.min(100, (Math.max(0, curPlayTime) / dur) * 100)}%`;
+        if (timeEl) timeEl.textContent = formatTime(curPlayTime);
 
         // Actualizar notas (misses y puntos de sustain)
         for (let i = 0; i < notes.length; i++) {

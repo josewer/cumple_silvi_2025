@@ -299,6 +299,7 @@
       scoreChimpi: 0,
       roundIndex: 0,
       inRound: false,
+      roundScored: false,
       rounds: rounds,
       usedGameIds: used
     };
@@ -416,6 +417,7 @@
   function launchRoundGame(round) {
     if (!round) return;
     state.inRound = true;
+    state.roundScored = false;
     clearGameVisualsOnly();
     const cfg = round.config || {};
     const isHost = getMyRole() === state.hostRole;
@@ -683,10 +685,11 @@
   }
 
   window.reportTournamentMatchResult = function (winner) {
-    if (!state || !state.active || !state.inRound || state.finished) return;
+    if (!state || !state.active || !state.inRound || state.finished || state.roundScored) return;
     const round = state.rounds[state.roundIndex];
-    if (!round) return;
+    if (!round || round.winner !== null) return;
 
+    state.roundScored = true;
     const normalized = (winner === 'pinchi' || winner === 'chimpi') ? winner : 'draw';
     const isHost = getMyRole() === state.hostRole;
 
@@ -744,7 +747,7 @@
 
   window._handleRemoteTournamentRoundResult = function (data) {
     if (!data || !state || data.tournamentId !== state.id) return;
-    if (getMyRole() !== state.hostRole) return;
+    if (getMyRole() !== state.hostRole || state.roundScored) return;
     if (typeof data.roundIndex === 'number' && data.roundIndex !== state.roundIndex) return;
     window.reportTournamentMatchResult(data.winner);
   };

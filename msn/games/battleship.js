@@ -1436,6 +1436,7 @@
 
     // Fin de partida
     function handleGameOver(winnerSymbol) {
+      if (gameOver) return;
       gameOver = true;
       window._activeLiveGame = null;
 

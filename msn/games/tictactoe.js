@@ -154,6 +154,7 @@ function openTicTacToeGame() {
   }
 
   function endGame(winner) {
+    if (!gameActive) return;
     window._activeLiveGame = null;
     gameActive = false;
     const isChimpiMode = !!window._isChimpiMode;
