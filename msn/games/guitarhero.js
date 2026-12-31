@@ -504,10 +504,16 @@
     stopActiveSession();
     injectStyles();
 
+    function getActiveLiveConn() {
+      if (window.liveChimpi && window.liveChimpi.conn && window.liveChimpi.conn.open) return window.liveChimpi.conn;
+      if (window._liveConnection && window._liveConnection.open) return window._liveConnection;
+      return null;
+    }
+
     const ghOpts = (chartId && typeof chartId === 'object') ? chartId : null;
     const isForceSolo = forceSolo === true;
     const initialChartId = ghOpts ? ghOpts.chartId : (typeof forceSolo === 'string' ? forceSolo : chartId);
-    const isLive = !isForceSolo && !!(window._liveConnection && window._liveConnection.open);
+    const isLive = !isForceSolo && !!getActiveLiveConn();
     const isChimpi = !!window._isChimpiMode;
     const mySymbol = isChimpi ? '🐷' : '🐧';
     const opponentSymbol = isChimpi ? '🐧' : '🐷';
@@ -516,8 +522,9 @@
     window._activeLiveGame = isLive ? 'Guitar Hero MSN' : null;
 
     function sendLiveMsg(payload) {
-      if (isLive && window._liveConnection && window._liveConnection.open) {
-        try { window._liveConnection.send(payload); } catch (e) {}
+      const conn = isLive ? getActiveLiveConn() : null;
+      if (conn) {
+        try { conn.send(payload); } catch (e) {}
       }
     }
 
@@ -1019,6 +1026,14 @@
           unlockAudioFromGesture();
         });
       }
+
+      audio.addEventListener('playing', () => {
+        if (!songStarted || stopped || ended || fallbackClockStartMs === null) return;
+        const expected = fallbackClockOffsetSec + (performance.now() - fallbackClockStartMs) / 1000;
+        if (Math.abs((audio.currentTime || 0) - expected) > 0.6) {
+          try { audio.currentTime = expected; } catch (e) {}
+        }
+      });
 
       let rafId = null;
       let stopped = false;
@@ -2171,7 +2186,12 @@
       rafId = requestAnimationFrame(renderFrame);
     }
 
-    if (ghOpts && ghOpts.autoStart) {
+    if (window._pendingGuitarHeroStart) {
+      const pendingStart = window._pendingGuitarHeroStart;
+      window._pendingGuitarHeroStart = null;
+      if (modal) modal.style.display = 'flex';
+      window._handleRemoteGuitarHeroStart(pendingStart);
+    } else if (ghOpts && ghOpts.autoStart) {
       if (modal) modal.style.display = 'flex';
       startSong(selectedDiff);
     } else {

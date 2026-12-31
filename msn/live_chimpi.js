@@ -750,6 +750,8 @@
         case 'gh_start':
           if (typeof window._handleRemoteGuitarHeroStart === 'function') {
             window._handleRemoteGuitarHeroStart(data);
+          } else {
+            window._pendingGuitarHeroStart = data;
           }
           break;
         case 'gh_score':
@@ -1271,6 +1273,7 @@
     }
 
     if (accepted) {
+      window._pendingGuitarHeroStart = null;
       if (typeof playRetroTone === 'function') playRetroTone(550, 'triangle', 0.15);
       setTimeout(() => {
         if (gameId === 'party3d' && typeof openParty3DLauncher === 'function') openParty3DLauncher(window._incomingPartyConfig || { online: true, turns: 5, starTile: 8 });
@@ -1299,6 +1302,7 @@
   function handleIncomingGameInviteResponse(data) {
     const inviteBox = document.getElementById(`invite-box-${data.inviteId}`);
     if (data.accepted) {
+      window._pendingGuitarHeroStart = null;
       if (inviteBox) {
         inviteBox.innerHTML = `
           <span style="color:#28a745;font-weight:bold;font-size:11px;">
@@ -1562,6 +1566,7 @@
   function handleIncomingTournamentInviteResponse(data) {
     const inviteBox = document.getElementById(`invite-box-${data.inviteId}`);
     if (data.accepted) {
+      window._pendingGuitarHeroStart = null;
       if (inviteBox) {
         inviteBox.innerHTML = `<span style="color:#28a745;font-weight:bold;font-size:11px;">🏆 ¡<b>${data.from}</b> aceptó el Torneo! ¡A por la copa! 🚀</span>`;
       }

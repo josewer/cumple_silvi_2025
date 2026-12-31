@@ -1,5 +1,5 @@
-// Service Worker v104 - Chimpi & Pinchi Party 3D Deluxe (Guitar Hero iOS unlock, Torneo 1-punto, Tetris Android)
-const CACHE_NAME = 'msn-pinchi-v104';
+// Service Worker v105 - Chimpi & Pinchi Party 3D Deluxe (Guitar Hero iOS/gh_start, Torneo, Tetris Android)
+const CACHE_NAME = 'msn-pinchi-v105';
 
 const CORE_ASSETS = [
   './',

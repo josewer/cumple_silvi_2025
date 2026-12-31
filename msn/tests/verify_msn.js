@@ -335,6 +335,12 @@ test('openGuitarHeroGame() en modo Live P2P registra handlers y envía/recibe ev
   assert(dom.content.innerHTML.includes('ghLiveDuelBar'), 'Debe renderizar marcador en vivo ghLiveDuelBar');
   win._handleRemoteGuitarHeroScore({ score: 1500, combo: 12, tier: 1 });
   win._stopGuitarHeroSession();
+
+  // Simular gh_start en buffer antes de abrir openGuitarHeroGame
+  win._pendingGuitarHeroStart = { chartId: 'sum_41', diffKey: 'medium', durationSec: 30 };
+  win.openGuitarHeroGame();
+  assert(dom.content.innerHTML.includes('ghLiveDuelBar'), 'Debe consumir _pendingGuitarHeroStart al abrir');
+  win._stopGuitarHeroSession();
 });
 
 test('Modo Torneo MSN registra juegos aleatorios y sincroniza marcador/muerte súbita', () => {
